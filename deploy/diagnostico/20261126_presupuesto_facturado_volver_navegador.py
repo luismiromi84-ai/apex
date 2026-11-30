@@ -4,7 +4,8 @@
 
   V1 la lista de Presupuestos (5) ya no muestra los FACTURADO: se consultan en Reportes
   V2 un presupuesto FACTURADO abierto desde Reportes no tiene el boton «Eliminar»
-  V3 un presupuesto PENDIENTE si lo tiene (el boton sigue existiendo donde corresponde)
+  V3 desde Reportes, un presupuesto PENDIENTE se abre solo para ver: sin Guardar ni Eliminar (2026-11-27)
+  V6 el mismo presupuesto abierto con «Editar» en Presupuestos (5) si tiene Guardar y Eliminar
   V4 «Ver» de una compra en Reportes (17) y «Volver» regresa a Reportes, no a Compras
   V5 «Editar» desde Compras (27) y «Volver» sigue regresando a Compras
 
@@ -77,7 +78,8 @@ def modulo_17(nav, valor):
 
 
 def boton_eliminar_en_dialogo(nav, id_pres):
-    """Pulsa el Ver del presupuesto en Reportes y mira el dialogo; devuelve True/False o un texto de error."""
+    """Pulsa el enlace del presupuesto (Ver en Reportes o Editar en Presupuestos) y mira el dialogo.
+    Devuelve "E" si hay Eliminar, "G" si hay Guardar ("EG", "" ...), o un texto de error."""
     r = nav.js('''(function(){var a=[...document.querySelectorAll("td a")].find(function(x){
             return new RegExp("p7_id_presupuesto=%d(\\\\D|$)","i").test(decodeURIComponent(x.getAttribute("href")||""));});
         if(!a){return "SIN ENLACE";} a.click(); return "OK";})()''' % id_pres)
@@ -90,7 +92,8 @@ def boton_eliminar_en_dialogo(nav, id_pres):
                 '&& !!f.contentDocument.getElementById("P7_ID_PRESUPUESTO");})()', 40)
     time.sleep(2)
     hay = nav.js('''(function(){var d=document.querySelector(".ui-dialog iframe").contentDocument;
-        return [...d.querySelectorAll("button")].some(function(b){return /Eliminar/.test(b.innerText);});})()''')
+        var t=[...d.querySelectorAll("button")].map(function(b){return b.innerText.trim();}).join("|");
+        return (/Eliminar/.test(t) ? "E" : "") + (/Guardar/.test(t) ? "G" : "");})()''')
     nav.js('(function(){var b=document.querySelector(".ui-dialog .ui-dialog-titlebar-close");if(b){b.click();}})()')
     time.sleep(2)
     return hay
@@ -125,12 +128,16 @@ try:
     ir(nav, ses, 17, '!!apex.item("P17_MODULO")')
     modulo_17(nav, "PRESUPUESTOS")
     hay = boton_eliminar_en_dialogo(nav, FACT)
-    ok("V2 presupuesto FACTURADO sin boton Eliminar", hay is False, hay)
+    ok("V2 presupuesto FACTURADO sin boton Eliminar", hay == "", hay)
     if ABIERTO:
         hay = boton_eliminar_en_dialogo(nav, ABIERTO)
-        ok("V3 presupuesto abierto conserva Eliminar", hay is True, hay)
+        ok("V3 desde Reportes, el presupuesto abierto se ve sin Guardar ni Eliminar", hay == "", hay)
+        ir(nav, ses, 5, '!!document.getElementById("R11950647600514906")')
+        hay = boton_eliminar_en_dialogo(nav, ABIERTO)
+        ok("V6 con Editar en Presupuestos si tiene Guardar y Eliminar", hay == "EG", hay)
+        ir(nav, ses, 17, '!!apex.item("P17_MODULO")')
     else:
-        print("  OMITIDO V3: no hay presupuesto abierto")
+        print("  OMITIDO V3 y V6: no hay presupuesto abierto")
 
     # V4
     modulo_17(nav, "COMPRAS")
