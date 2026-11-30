@@ -45,36 +45,68 @@ os.makedirs(OUT, exist_ok=True)
 
 
 class Nav:
+    PERFIL = os.path.join(tempfile.gettempdir(), "opencode", "edge-auditoria")
+
     def __init__(self, puerto=9301):
+        objetivo = self._arranca(puerto)
+        if objetivo is None:
+            # 2026-11-27: otro Edge de prueba retiene el perfil (una prueba que murio sin
+            # cerrar). Se cierran SOLO los Edge con este perfil y se reintenta una vez.
+            Nav.limpia_perfil()
+            objetivo = self._arranca(puerto)
+        if objetivo is None:
+            raise RuntimeError("Edge de prueba no arranco en el puerto %d" % puerto)
+        self.ws = websocket.create_connection(objetivo["webSocketDebuggerUrl"], timeout=60)
+        self.n = 0
+        for m in ("Page.enable", "Runtime.enable"):
+            self.cmd(m)
+
+    def _arranca(self, puerto):
         self.proc = subprocess.Popen(
             [EDGE, "--headless=new", "--disable-gpu", "--no-first-run", "--hide-scrollbars",
              "--remote-debugging-port=%d" % puerto,
-             "--user-data-dir=%s" % os.path.join(tempfile.gettempdir(), "opencode", "edge-auditoria"),
+             "--user-data-dir=%s" % Nav.PERFIL,
              "--window-size=1440,900", "about:blank"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        objetivo = None
         for _ in range(40):
             try:
                 lista = json.loads(urllib.request.urlopen(
                     "http://127.0.0.1:%d/json/list" % puerto, timeout=2).read())
                 pag = [t for t in lista if t.get("type") == "page"]
                 if pag:
-                    objetivo = pag[0]
-                    break
+                    return pag[0]
             except Exception:
                 pass
             time.sleep(0.5)
-        self.ws = websocket.create_connection(objetivo["webSocketDebuggerUrl"], timeout=60)
-        self.n = 0
-        for m in ("Page.enable", "Runtime.enable"):
-            self.cmd(m)
+        return None
+
+    @staticmethod
+    def limpia_perfil():
+        """Cierra los Edge que usan el perfil de prueba (nunca el Edge del usuario)."""
+        ps = ("Get-CimInstance Win32_Process -Filter \"Name='msedge.exe'\" | "
+              "Where-Object { $_.CommandLine -like '*opencode*edge-auditoria*' } | "
+              "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }")
+        try:
+            subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        except Exception:
+            pass
+        time.sleep(2)
 
     def cmd(self, method, **params):
         self.n += 1
         self.ws.send(json.dumps({"id": self.n, "method": method, "params": params}))
+        espera = self.n
         while True:
             r = json.loads(self.ws.recv())
-            if r.get("id") == self.n:
+            # 2026-11-27: un cuadro nativo (alert, confirm, «salir de la pagina») bloquea la pagina y
+            # el comando nunca responde: la prueba se colgaba. Se acepta solo y se sigue esperando.
+            if r.get("method") == "Page.javascriptDialogOpening":
+                self.n += 1
+                self.ws.send(json.dumps({"id": self.n, "method": "Page.handleJavaScriptDialog",
+                                         "params": {"accept": True}}))
+                continue
+            if r.get("id") == espera:
                 return r.get("result", {})
 
     def js(self, expr):
@@ -111,10 +143,22 @@ class Nav:
                 fh.write(base64.b64decode(r["data"]))
 
     def cerrar(self):
+        # 2026-11-27: terminate() solo cerraba el proceso principal; los hijos de Edge seguian
+        # reteniendo el perfil y el siguiente Nav no arrancaba (sin puerto de depuracion). Se
+        # cierra el arbol completo y se espera a que suelte el perfil.
         try:
-            self.proc.terminate()
+            self.ws.close()
         except Exception:
             pass
+        try:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(self.proc.pid)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+        except Exception:
+            try:
+                self.proc.terminate()
+            except Exception:
+                pass
+        time.sleep(1.5)
 
 
 MEDIR = r"""(function(){

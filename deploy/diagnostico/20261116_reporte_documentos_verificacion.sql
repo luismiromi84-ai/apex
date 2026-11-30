@@ -338,14 +338,21 @@ select substrb('R15: la consulta no lleva la venta a la 9 en modo consulta y la 
                       and instr(region_source, 'P28_ID_COMPRA') > 0);
 /
 
+-- 2026-11-27: «Imprimir» toma la pagina de la fila como «Ver» (#IMP_PAG#): venta -> 11, compra -> 39,
+-- presupuesto -> 12, las tres con su item de vuelta a Reportes (P11/P39/P12_VOLVER = 17).
 insert into tmp_rep_fallas
-select substrb('R15: el «Imprimir» no abre la 11', 1, 300)
+select substrb('R15: el «Imprimir» no toma la pagina de la fila ni abre 11, 39 y 12', 1, 300)
   from dual
- where not exists (select 1 from apex_application_page_ir_col
+ where not exists (select 1 from apex_application_page_ir_col i
+                    where i.application_id = 100 and i.page_id = 17
+                      and i.column_alias = 'IMPRIMIR'
+                      and instr(i.column_link, '#IMP_PAG#') > 0
+                      and instr(i.column_link, '#IMP_ITEMS#') > 0)
+    or not exists (select 1 from apex_application_page_regions
                     where application_id = 100 and page_id = 17
-                      and column_alias = 'IMPRIMIR'
-                      and instr(column_link, ':11:') > 0
-                      and instr(column_link, 'P11_ID_FACTURA') > 0);
+                      and instr(region_source, 'P11_ID_FACTURA,P11_VOLVER') > 0
+                      and instr(region_source, 'P39_ID_COMPRA,P39_VOLVER') > 0
+                      and instr(region_source, 'P12_ID_PRESUPUESTO,P12_VOLVER') > 0);
 /
 
 -- R16: guarda de rol.

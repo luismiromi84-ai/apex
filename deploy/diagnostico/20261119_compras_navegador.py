@@ -40,12 +40,56 @@ con = oracledb.connect(user=c["DB_USER"], password=c["DB_PASSWORD"], dsn=CONNECT
 cur = con.cursor()
 cur.execute("alter session set current_schema = WKSP_SYPEXWS")
 
+# 2026-11-27: desde el 24/11 una compra registrada entra al kardex. Al borrar la compra de
+# prueba hay que borrar sus movimientos y recalcular el saldo del articulo; si no, quedaban
+# entradas huerfanas que inflaban la existencia de un articulo real de la empresa.
+BORRA_KARDEX = """
+declare
+    type t_ids is table of number;
+    v_art t_ids;
+begin
+    select distinct m.id_producto_servicio bulk collect into v_art
+      from kardex_mov m
+     where m.doc_tipo = 'COMPRA'
+       and m.id_doc in (select id_compra from compras where folio_factura = :f);
+    -- kardex_saldo.ultimo_movimiento apunta a kardex_mov (FK_KARDEX_SALDO_MOV): se mueve al
+    -- ultimo movimiento que va a quedar antes de borrar.
+    for i in 1 .. v_art.count loop
+        update kardex_saldo s
+           set ultimo_movimiento = (select max(m.id_movimiento) from kardex_mov m
+                                     where m.id_empresa = s.id_empresa
+                                       and m.id_producto_servicio = s.id_producto_servicio
+                                       and not (m.doc_tipo = 'COMPRA'
+                                                and m.id_doc in (select id_compra from compras
+                                                                  where folio_factura = :f)))
+         where s.id_producto_servicio = v_art(i);
+    end loop;
+    delete from kardex_mov
+     where doc_tipo = 'COMPRA'
+       and id_doc in (select id_compra from compras where folio_factura = :f);
+    commit;
+    for i in 1 .. v_art.count loop
+        update kardex_saldo s
+           set (cantidad, valor_bs) =
+               (select nvl(sum(pkg_inventario.fn_signo(m.tipo_movimiento) * m.cantidad), 0),
+                       nvl(sum(pkg_inventario.fn_signo(m.tipo_movimiento) * m.costo_total_bs), 0)
+                  from kardex_mov m
+                 where m.id_empresa = s.id_empresa and m.id_producto_servicio = s.id_producto_servicio)
+         where s.id_producto_servicio = v_art(i);
+        update kardex_saldo s
+           set costo_promedio_bs = case when abs(cantidad) > 0.00005 then round(valor_bs / cantidad, 6) else 0 end
+         where s.id_producto_servicio = v_art(i);
+        commit;
+    end loop;
+end;"""
+
 # limpieza previa
 for _sql in ("delete from retenciones_det where id_compra in (select id_compra from compras where folio_factura = :f)",
              "delete from retenciones where id_compra in (select id_compra from compras where folio_factura = :f)",
              "delete from retenciones_iva where id_compra in (select id_compra from compras where folio_factura = :f)"):
     cur.execute(_sql, f=FOLIO)
     con.commit()
+cur.execute(BORRA_KARDEX, f=FOLIO)
 cur.execute("delete from compras_det where id_compra in "
             "(select id_compra from compras where folio_factura = :f)", f=FOLIO)
 con.commit()
@@ -470,6 +514,7 @@ finally:
                  "delete from retenciones_iva where id_compra in (select id_compra from compras where folio_factura = :f)"):
         cur.execute(_sql, f=FOLIO)
         con.commit()
+    cur.execute(BORRA_KARDEX, f=FOLIO)
     cur.execute("delete from compras_det where id_compra in "
                 "(select id_compra from compras where folio_factura = :f)", f=FOLIO)
     con.commit()

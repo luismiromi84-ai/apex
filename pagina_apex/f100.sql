@@ -19775,7 +19775,20 @@ wwv_flow_imp_page.create_page_plug(
 ,p_query_where=>'id_presupuesto = :P7_ID_PRESUPUESTO and id_empresa in (select fn_clean_num(:F_EMPRESA_ACTIVA) from dual)'
 ,p_include_rowid_column=>false
 ,p_is_editable=>false
+,p_plug_read_only_when_type=>'EXPRESSION'
+,p_plug_read_only_when=>'nvl(:P7_MODO_VER,''N'') = ''S'''
+,p_plug_read_only_when2=>'PLSQL'
 ,p_plug_source_type=>'NATIVE_FORM'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002417)
+,p_name=>'P7_MODO_VER'
+,p_item_sequence=>5
+,p_item_plug_id=>wwv_flow_imp.id(14428894790287801)
+,p_is_persistent=>'N'
+,p_display_as=>'NATIVE_HIDDEN'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'value_protected', 'N')).to_clob
 );
 wwv_flow_imp_page.create_page_button(
  p_id=>wwv_flow_imp.id(14503928101406505)
@@ -19816,7 +19829,7 @@ wwv_flow_imp_page.create_page_button(
 ,p_button_template_options=>'#DEFAULT#:t-Button--danger:t-Button--iconLeft'
 ,p_button_template_id=>2084305881903810008
 ,p_button_image_alt=>'Eliminar'
-,p_button_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,VENTAS,PRUEBA'') and :P7_ID_PRESUPUESTO is not null and fn_presupuesto_editable(:P7_ID_PRESUPUESTO)'
+,p_button_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,VENTAS,PRUEBA'') and :P7_ID_PRESUPUESTO is not null and fn_presupuesto_editable(:P7_ID_PRESUPUESTO) and nvl(:P7_MODO_VER,''N'') <> ''S'''
 ,p_button_condition2=>'PLSQL'
 ,p_button_condition_type=>'EXPRESSION'
 ,p_icon_css_classes=>'fa-trash-o'
@@ -19835,7 +19848,7 @@ wwv_flow_imp_page.create_page_button(
 ,p_button_template_id=>2084305881903810008
 ,p_button_is_hot=>'Y'
 ,p_button_image_alt=>'Guardar'
-,p_button_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,VENTAS,PRUEBA'') and fn_presupuesto_editable(:P7_ID_PRESUPUESTO)'
+,p_button_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,VENTAS,PRUEBA'') and fn_presupuesto_editable(:P7_ID_PRESUPUESTO) and nvl(:P7_MODO_VER,''N'') <> ''S'''
 ,p_button_condition2=>'PLSQL'
 ,p_button_condition_type=>'EXPRESSION'
 ,p_icon_css_classes=>'fa-floppy-o'
@@ -25765,8 +25778,37 @@ wwv_flow_imp_page.create_page_button(
 ,p_button_template_id=>4073839297780169708
 ,p_button_image_alt=>unistr('Volver a Facturaci\00F3n')
 ,p_button_redirect_url=>'f?p=&APP_ID.:8:&APP_SESSION.::&DEBUG.:8::'
+,p_button_condition=>'nvl(:P11_VOLVER,''X'') <> ''17'''
+,p_button_condition_type=>'EXPRESSION'
+,p_button_condition2=>'PLSQL'
 ,p_button_css_classes=>'u-no-print'
 ,p_icon_css_classes=>'fa-arrow-left'
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(43000000000002422)
+,p_button_sequence=>21
+,p_button_plug_id=>wwv_flow_imp.id(23143496714112202)
+,p_button_name=>'BTN_VOLVER_REPORTES'
+,p_button_action=>'REDIRECT_URL'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>4073839297780169708
+,p_button_image_alt=>'Volver a Reportes'
+,p_button_redirect_url=>'f?p=&APP_ID.:17:&APP_SESSION.::&DEBUG.:::'
+,p_button_condition=>'nvl(:P11_VOLVER,''X'') = ''17'''
+,p_button_condition_type=>'EXPRESSION'
+,p_button_condition2=>'PLSQL'
+,p_button_css_classes=>'u-no-print'
+,p_icon_css_classes=>'fa-arrow-left'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002421)
+,p_name=>'P11_VOLVER'
+,p_item_sequence=>15
+,p_is_persistent=>'N'
+,p_display_as=>'NATIVE_HIDDEN'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'value_protected', 'N')).to_clob
 );
 wwv_flow_imp_page.create_page_button(
  p_id=>wwv_flow_imp.id(23165949215481701)
@@ -25857,8 +25899,37 @@ wwv_flow_imp_page.create_page_button(
 ,p_button_template_id=>4073839297780169708
 ,p_button_image_alt=>'Volver a Presupuestos'
 ,p_button_redirect_url=>'f?p=&APP_ID.:5:&APP_SESSION.::&DEBUG.:5::'
+,p_button_condition=>'nvl(:P12_VOLVER,''X'') <> ''17'''
+,p_button_condition_type=>'EXPRESSION'
+,p_button_condition2=>'PLSQL'
 ,p_button_css_classes=>'u-no-print'
 ,p_icon_css_classes=>'fa-arrow-left'
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(43000000000002424)
+,p_button_sequence=>21
+,p_button_plug_id=>wwv_flow_imp.id(23166122903481703)
+,p_button_name=>'BTN_VOLVER_REPORTES'
+,p_button_action=>'REDIRECT_URL'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>4073839297780169708
+,p_button_image_alt=>'Volver a Reportes'
+,p_button_redirect_url=>'f?p=&APP_ID.:17:&APP_SESSION.::&DEBUG.:::'
+,p_button_condition=>'nvl(:P12_VOLVER,''X'') = ''17'''
+,p_button_condition_type=>'EXPRESSION'
+,p_button_condition2=>'PLSQL'
+,p_button_css_classes=>'u-no-print'
+,p_icon_css_classes=>'fa-arrow-left'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002423)
+,p_name=>'P12_VOLVER'
+,p_item_sequence=>15
+,p_is_persistent=>'N'
+,p_display_as=>'NATIVE_HIDDEN'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'value_protected', 'N')).to_clob
 );
 wwv_flow_imp_page.create_page_button(
  p_id=>wwv_flow_imp.id(23166308051481705)
@@ -28550,6 +28621,8 @@ wwv_flow_imp_page.create_page_plug(
 'select ''Venta'' as modulo,',
 '       f.id_factura as ver_venta,',
 '       f.id_factura as imprimir,',
+'       -- 2026-11-27: Imprimir como Ver: pagina, items y valores por modulo; la impresion vuelve a Reportes.',
+'       ''11'' as imp_pag, ''P11_ID_FACTURA,P11_VOLVER'' as imp_items, f.id_factura || '',17'' as imp_vals,',
 '       to_number(null) as ver_compra,',
 '       to_number(null) as ver_presupuesto,',
 '       ''9'' as ver_pag,',
@@ -28591,7 +28664,8 @@ wwv_flow_imp_page.create_page_plug(
 'union all',
 'select ''Compra'' as modulo,',
 '       co.id_compra as ver_venta,',
-'       to_number(null) as imprimir,',
+'       co.id_compra as imprimir,',
+'       ''39'' as imp_pag, ''P39_ID_COMPRA,P39_VOLVER'' as imp_items, co.id_compra || '',17'' as imp_vals,',
 '       co.id_compra as ver_compra,',
 '       to_number(null) as ver_presupuesto,',
 '       ''28'' as ver_pag,',
@@ -28626,12 +28700,14 @@ wwv_flow_imp_page.create_page_plug(
 'union all',
 'select ''Presupuesto'' as modulo,',
 '       p.id_presupuesto as ver_venta,',
-'       to_number(null) as imprimir,',
+'       p.id_presupuesto as imprimir,',
+'       ''12'' as imp_pag, ''P12_ID_PRESUPUESTO,P12_VOLVER'' as imp_items, p.id_presupuesto || '',17'' as imp_vals,',
 '       to_number(null) as ver_compra,',
 '       p.id_presupuesto as ver_presupuesto,',
 '       ''7'' as ver_pag,',
-'       ''P7_ID_PRESUPUESTO'' as ver_items,',
-'       to_char(p.id_presupuesto) as ver_vals,',
+'       -- 2026-11-27: desde Reportes el presupuesto se abre solo para ver (sin Guardar ni Eliminar).',
+'       ''P7_ID_PRESUPUESTO,P7_MODO_VER'' as ver_items,',
+'       p.id_presupuesto || '',S'' as ver_vals,',
 '       to_char(p.folio) as folio,',
 '       to_char(null) as nro_control,',
 '       ''Presupuesto'' as tipo,',
@@ -28685,7 +28761,7 @@ wwv_flow_imp_page.create_worksheet_column(
 ,p_display_order=>20
 ,p_column_identifier=>'B'
 ,p_column_label=>'Imprimir'
-,p_column_link=>'f?p=&APP_ID.:11:&SESSION.::&DEBUG.:11:P11_ID_FACTURA:#IMPRIMIR#'
+,p_column_link=>'f?p=&APP_ID.:#IMP_PAG#:&SESSION.::&DEBUG.:#IMP_PAG#:#IMP_ITEMS#:#IMP_VALS#'
 ,p_column_linktext=>'<span aria-hidden="true" class="fa fa-print"></span> Imprimir'
 ,p_column_type=>'NUMBER'
 ,p_column_alignment=>'CENTER'
@@ -28739,6 +28815,36 @@ wwv_flow_imp_page.create_worksheet_column(
 ,p_display_order=>20
 ,p_column_identifier=>'R'
 ,p_column_label=>'Ver Vals'
+,p_display_text_as=>'HIDDEN_ESCAPE_SC'
+,p_column_type=>'STRING'
+,p_use_as_row_header=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002418)
+,p_db_column_name=>'IMP_PAG'
+,p_display_order=>21
+,p_column_identifier=>'S'
+,p_column_label=>'Imp Pag'
+,p_display_text_as=>'HIDDEN_ESCAPE_SC'
+,p_column_type=>'STRING'
+,p_use_as_row_header=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002419)
+,p_db_column_name=>'IMP_ITEMS'
+,p_display_order=>22
+,p_column_identifier=>'T'
+,p_column_label=>'Imp Items'
+,p_display_text_as=>'HIDDEN_ESCAPE_SC'
+,p_column_type=>'STRING'
+,p_use_as_row_header=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002420)
+,p_db_column_name=>'IMP_VALS'
+,p_display_order=>23
+,p_column_identifier=>'U'
+,p_column_label=>'Imp Vals'
 ,p_display_text_as=>'HIDDEN_ESCAPE_SC'
 ,p_column_type=>'STRING'
 ,p_use_as_row_header=>'N'
@@ -29646,9 +29752,9 @@ unistr('-- El IGTF se declara por fecha de cobro (se percibe al pagar), no por l
 unistr('-- de la factura como el resto del libro. No es ingreso: es un impuesto por enterar.'),
 'select r.cod_moneda as moneda,',
 '       count(*) as cobros,',
-'       round(sum(r.igtf_monto), 2) as igtf_en_divisa,',
-'       round(sum(r.igtf_bs), 2) as igtf_bs,',
-unistr('       round(sum(r.monto_neto), 2) as neto_cobrado'),
+'       to_char(round(sum(r.igtf_monto), 2), ''FM999G999G999G990D00'') as igtf_en_divisa,',
+'       to_char(round(sum(r.igtf_bs), 2), ''FM999G999G999G990D00'') as igtf_bs,',
+unistr('       to_char(round(sum(r.monto_neto), 2), ''FM999G999G999G990D00'') as neto_cobrado'),
 '  from recibos r',
 ' where r.estado = ''ACTIVO''',
 '   and nvl(r.igtf_bs, 0) > 0',
@@ -30159,7 +30265,7 @@ end;
 begin
 wwv_flow_imp_page.create_page_button(
  p_id=>wwv_flow_imp.id(43000000000000973)
-,p_button_sequence=>20
+,p_button_sequence=>60
 ,p_button_plug_id=>wwv_flow_imp.id(43000000000000700)
 ,p_button_name=>'BTN_EXCEL_LIBRO'
 ,p_static_id=>'btn-excel-libro'
@@ -30169,12 +30275,12 @@ wwv_flow_imp_page.create_page_button(
 ,p_button_template_id=>2084305881903810008
 ,p_button_is_hot=>'N'
 ,p_button_image_alt=>'Excel fiscal'
-,p_button_position=>'NEXT'
 ,p_warn_on_unsaved_changes=>null
 ,p_button_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA'')'
 ,p_button_condition2=>'PLSQL'
 ,p_button_condition_type=>'EXPRESSION'
 ,p_icon_css_classes=>'fa-file-excel-o'
+,p_grid_new_row=>'Y'
 );
 wwv_flow_imp_page.create_page_process(
  p_id=>wwv_flow_imp.id(43000000000000964)
@@ -30212,8 +30318,27 @@ wwv_flow_imp_page.create_page_da_action(
   'js_code', 'apex.submit({request:"APLICAR", showWait:true});')).to_clob
 );
 wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(43000000000002416)
+,p_button_sequence=>65
+,p_button_plug_id=>wwv_flow_imp.id(43000000000000700)
+,p_button_name=>'BTN_TXT_RET_IVA'
+,p_static_id=>'btn-txt-ret-iva'
+,p_button_action=>'REDIRECT_URL'
+,p_button_redirect_url=>'f?p=&APP_ID.:26:&APP_SESSION.:TXT_IVA'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'N'
+,p_button_image_alt=>'TXT retenciones IVA (SENIAT)'
+,p_warn_on_unsaved_changes=>null
+,p_button_condition=>'declare v_n number; begin select count(*) into v_n from empresas e where e.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA) and e.cod_pais = ''VE''; return v_n > 0 and fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA''); end;'
+,p_button_condition2=>'PLSQL'
+,p_button_condition_type=>'FUNCTION_BODY'
+,p_icon_css_classes=>'fa-file-text-o'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_button(
  p_id=>wwv_flow_imp.id(43000000000001123)
-,p_button_sequence=>30
+,p_button_sequence=>70
 ,p_button_plug_id=>wwv_flow_imp.id(43000000000000700)
 ,p_button_name=>'BTN_PDF_LIBRO'
 ,p_static_id=>'btn-pdf-libro'
@@ -30223,12 +30348,12 @@ wwv_flow_imp_page.create_page_button(
 ,p_button_template_id=>2084305881903810008
 ,p_button_is_hot=>'N'
 ,p_button_image_alt=>'PDF'
-,p_button_position=>'NEXT'
 ,p_warn_on_unsaved_changes=>null
 ,p_button_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA'')'
 ,p_button_condition2=>'PLSQL'
 ,p_button_condition_type=>'EXPRESSION'
 ,p_icon_css_classes=>'fa-file-pdf-o'
+,p_grid_new_row=>'N'
 );
 
 end;
@@ -38738,7 +38863,10 @@ wwv_flow_imp_page.create_page_da_action(
 '',
 '    :P25_IGTF := v_igtf;',
 '    :P25_RETENCION := v_ret;',
-'    :P25_APLICA_IGTF := case when v_igtf > 0 then ''S'' else ''N'' end;',
+'    -- 2026-11-27: el selector dice Si en cuanto la regla aplica (empresa y cliente SPE, cobro en',
+'    -- divisas), aunque todavia no se haya escrito el monto (con monto 0 el IGTF da 0).',
+'    :P25_APLICA_IGTF := case when v_igtf > 0 or nvl(pkg_cobros.fn_igtf_sugerido(v_id, v_moneda, 100), 0) > 0',
+'                             then ''S'' else ''N'' end;',
 '',
 '    if v_tasa > 0 then',
 '        -- La retencion viene en bolivares: se pasa a la moneda del cobro antes de',
@@ -38844,7 +38972,10 @@ wwv_flow_imp_page.create_page_da_action(
 '',
 '    :P25_IGTF := v_igtf;',
 '    :P25_RETENCION := v_ret;',
-'    :P25_APLICA_IGTF := case when v_igtf > 0 then ''S'' else ''N'' end;',
+'    -- 2026-11-27: el selector dice Si en cuanto la regla aplica (empresa y cliente SPE, cobro en',
+'    -- divisas), aunque todavia no se haya escrito el monto (con monto 0 el IGTF da 0).',
+'    :P25_APLICA_IGTF := case when v_igtf > 0 or nvl(pkg_cobros.fn_igtf_sugerido(v_id, v_moneda, 100), 0) > 0',
+'                             then ''S'' else ''N'' end;',
 '',
 '    if v_tasa > 0 then',
 '        -- La retencion viene en bolivares: se pasa a la moneda del cobro antes de',
@@ -38996,7 +39127,10 @@ wwv_flow_imp_page.create_page_da_action(
 '',
 '    :P25_IGTF := v_igtf;',
 '    :P25_RETENCION := v_ret;',
-'    :P25_APLICA_IGTF := case when v_igtf > 0 then ''S'' else ''N'' end;',
+'    -- 2026-11-27: el selector dice Si en cuanto la regla aplica (empresa y cliente SPE, cobro en',
+'    -- divisas), aunque todavia no se haya escrito el monto (con monto 0 el IGTF da 0).',
+'    :P25_APLICA_IGTF := case when v_igtf > 0 or nvl(pkg_cobros.fn_igtf_sugerido(v_id, v_moneda, 100), 0) > 0',
+'                             then ''S'' else ''N'' end;',
 '',
 '    if v_tasa > 0 then',
 '        -- La retencion viene en bolivares: se pasa a la moneda del cobro antes de',
@@ -39091,7 +39225,10 @@ wwv_flow_imp_page.create_page_da_action(
 '',
 '    :P25_IGTF := v_igtf;',
 '    :P25_RETENCION := v_ret;',
-'    :P25_APLICA_IGTF := case when v_igtf > 0 then ''S'' else ''N'' end;',
+'    -- 2026-11-27: el selector dice Si en cuanto la regla aplica (empresa y cliente SPE, cobro en',
+'    -- divisas), aunque todavia no se haya escrito el monto (con monto 0 el IGTF da 0).',
+'    :P25_APLICA_IGTF := case when v_igtf > 0 or nvl(pkg_cobros.fn_igtf_sugerido(v_id, v_moneda, 100), 0) > 0',
+'                             then ''S'' else ''N'' end;',
 '',
 '    if v_tasa > 0 then',
 '        -- La retencion viene en bolivares: se pasa a la moneda del cobro antes de',
@@ -39260,11 +39397,19 @@ wwv_flow_imp_page.create_page_process(
 '        raise_application_error(-20070, ''Elige la empresa en la barra.'');',
 '    end if;',
 '',
-'    v_html := fn_libro_excel(v_libro, v_mes, v_anio, v_emp, v_per);',
-'    v_nom  := ''libro-'' || lower(v_libro) || ''-'' || lpad(to_char(v_mes), 2, ''0'')',
-'              || ''-'' || to_char(v_anio) || ''.xls'';',
-'',
-'    owa_util.mime_header(''application/vnd.ms-excel'', false);',
+'    -- 2026-11-27: con la peticion TXT_IVA sirve el TXT de retenciones de IVA para el portal',
+'    -- del SENIAT (mismo mes y quincena que el libro).',
+'    if v(''REQUEST'') = ''TXT_IVA'' then',
+'        v_html := fn_txt_retenciones_iva(v_emp, v_mes, v_anio, v_per);',
+'        v_nom  := ''retenciones-iva-'' || to_char(v_anio) || lpad(to_char(v_mes), 2, ''0'')',
+'                  || case v_per when ''Q1'' then ''-q1'' when ''Q2'' then ''-q2'' end || ''.txt'';',
+'        owa_util.mime_header(''text/plain'', false);',
+'    else',
+'        v_html := fn_libro_excel(v_libro, v_mes, v_anio, v_emp, v_per);',
+'        v_nom  := ''libro-'' || lower(v_libro) || ''-'' || lpad(to_char(v_mes), 2, ''0'')',
+'                  || ''-'' || to_char(v_anio) || ''.xls'';',
+'        owa_util.mime_header(''application/vnd.ms-excel'', false);',
+'    end if;',
 '    htp.p(''Content-Disposition: attachment; filename="'' || v_nom || ''"'');',
 '    htp.p(''Cache-Control: no-cache'');',
 '    owa_util.http_header_close;',
@@ -43252,6 +43397,9 @@ wwv_flow_imp_page.create_page_process(
 '        p_id_pago       => v_id,',
 '        p_id_cuenta     => nullif(fn_clean_num(:P37_ID_CUENTA), 0));',
 '',
+'    -- 2026-11-27: la pantalla queda en el pago registrado (con Imprimir comprobante y Anular, sin',
+'    -- Guardar). Antes se recargaba como pago nuevo con los mismos datos y parecia no guardado.',
+'    apex_util.set_session_state(''P37_ID_PAGO'', to_char(v_id));',
 '    apex_application.g_print_success_message := ''Pago '' || v_id || '' registrado.'';',
 'end;'))
 ,p_process_clob_language=>'PLSQL'
@@ -43420,6 +43568,21 @@ wwv_flow_imp_page.create_page_button(
 ,p_icon_css_classes=>'fa-print'
 ,p_grid_new_row=>'Y'
 );
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(43000000000002427)
+,p_button_sequence=>20
+,p_button_plug_id=>wwv_flow_imp.id(43000000000001700)
+,p_button_name=>'BTN_VOLVER'
+,p_static_id=>'btn-volver-pago'
+,p_button_action=>'REDIRECT_URL'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_image_alt=>'Volver al pago'
+,p_button_redirect_url=>'f?p=&APP_ID.:37:&APP_SESSION.::&DEBUG.::P37_ID_PAGO:&P38_ID_PAGO.'
+,p_button_css_classes=>'u-no-print'
+,p_icon_css_classes=>'fa-arrow-left'
+,p_grid_new_row=>'N'
+);
 wwv_flow_imp_page.create_component_da_action(
  p_id=>wwv_flow_imp.id(43000000000001703)
 ,p_button_id=>wwv_flow_imp.id(43000000000001702)
@@ -43538,9 +43701,39 @@ wwv_flow_imp_page.create_page_button(
 ,p_button_template_id=>2084305881903810008
 ,p_button_image_alt=>'Volver a la compra'
 ,p_button_redirect_url=>'f?p=&APP_ID.:28:&SESSION.::&DEBUG.::P28_ID_COMPRA:&P39_ID_COMPRA.'
+,p_button_condition=>'nvl(:P39_VOLVER,''X'') <> ''17'''
+,p_button_condition_type=>'EXPRESSION'
+,p_button_condition2=>'PLSQL'
 ,p_button_css_classes=>'u-no-print'
 ,p_icon_css_classes=>'fa-arrow-left'
 ,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(43000000000002426)
+,p_button_sequence=>21
+,p_button_plug_id=>wwv_flow_imp.id(43000000000001710)
+,p_button_name=>'BTN_VOLVER_REPORTES'
+,p_button_action=>'REDIRECT_URL'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_image_alt=>'Volver a Reportes'
+,p_button_redirect_url=>'f?p=&APP_ID.:17:&APP_SESSION.::&DEBUG.:::'
+,p_button_condition=>'nvl(:P39_VOLVER,''X'') = ''17'''
+,p_button_condition_type=>'EXPRESSION'
+,p_button_condition2=>'PLSQL'
+,p_button_css_classes=>'u-no-print'
+,p_icon_css_classes=>'fa-arrow-left'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002425)
+,p_name=>'P39_VOLVER'
+,p_item_sequence=>15
+,p_item_plug_id=>wwv_flow_imp.id(43000000000001710)
+,p_is_persistent=>'N'
+,p_display_as=>'NATIVE_HIDDEN'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'value_protected', 'N')).to_clob
 );
 wwv_flow_imp_page.create_component_da_action(
  p_id=>wwv_flow_imp.id(43000000000001713)
