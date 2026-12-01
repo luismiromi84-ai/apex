@@ -247,8 +247,8 @@ create or replace package body pkg_cobros as
 
         if v_fecha < trunc(nvl(v_fecha_emision, v_fecha)) then
             raise_application_error(-20092,
-                'El cobro no puede ser anterior a la factura ('
-                || to_char(v_fecha_emision, 'DD/MM/YYYY') || ').');
+                'La fecha del cobro (' || to_char(v_fecha, 'DD/MM/YYYY') || ') no puede ser anterior a la factura ('
+                || to_char(v_fecha_emision, 'DD/MM/YYYY') || '). Cambia la fecha del cobro.');
         end if;
 
         v_monto := round(nvl(p_monto, 0), 2);
@@ -588,8 +588,9 @@ create or replace package body pkg_cobros as
                     raise_application_error(-20090, 'La factura ' || v_folio || ' no se puede cobrar: esta ' || v_est || '.');
                 end if;
                 if v_fecha < trunc(v_emis) then
-                    raise_application_error(-20092, 'El cobro no puede ser anterior a la factura ' || v_folio
-                        || ' (' || to_char(v_emis, 'DD/MM/YYYY') || ').');
+                    raise_application_error(-20092, 'La fecha del cobro (' || to_char(v_fecha, 'DD/MM/YYYY')
+                        || ') no puede ser anterior a la factura ' || v_folio
+                        || ' (' || to_char(v_emis, 'DD/MM/YYYY') || '). Cambia la fecha del cobro.');
                 end if;
                 d(k).id_factura := x.id_factura;
                 d(k).monto := round(x.monto, 2);

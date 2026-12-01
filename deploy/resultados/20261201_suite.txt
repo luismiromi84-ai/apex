@@ -1,6 +1,6 @@
-Suite de verificaciones 20261201: 4 de 4 en verde, 30 s
+Suite de verificaciones 20261201: 4 de 4 en verde, 29 s
 
-post      OK               23s  20261109_compilar_procesos_pagina.py
+post      OK               21s  20261109_compilar_procesos_pagina.py
 post      OK                0s  20261117_grid_paginas_verificacion.py
 post      OK                4s  20261105_portada_verificacion.py
 post      OK                3s  20261107_install_limpio_inventario.py
