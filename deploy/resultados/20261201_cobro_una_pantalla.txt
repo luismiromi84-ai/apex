@@ -1,0 +1,2 @@
+2026-12-01 cobro (59) en una sola pantalla + monto de la forma sugerido
+import 127 OK; post 4/4; cobro_multiple_navegador W0-W7 FALLAS=0; pestanas_navegador 0

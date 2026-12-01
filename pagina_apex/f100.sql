@@ -51347,6 +51347,17 @@ wwv_flow_imp_page.create_page(
 '        ab += spxR2(spxN(tr.querySelector(''.spx-abono'').value) * parseFloat(tr.getAttribute(''data-tasa'')));',
 '        ret += spxN(tr.querySelector(''.spx-riva'').value) + spxN(tr.querySelector(''.spx-rislr'').value);',
 '    });',
+'    // Una sola forma de cobro: su monto se sugiere (abono - retenciones, en su moneda) mientras no se escriba.',
+'    var fm = document.querySelectorAll(''#spx-formas tr.spx-forma'');',
+'    if (fm.length === 1) {',
+'        var mi = fm[0].querySelector(''.spx-fmonto'');',
+'        if (mi.getAttribute(''data-manual'') !== ''1'') {',
+'            var mo = fm[0].querySelector(''.spx-fmon'').value;',
+'            var tz = mo === ''VES'' ? 1 : (spxN(fm[0].querySelector(''.spx-ftasa'').value) || spxTasa(mo));',
+'            var need = spxR2(ab - ret);',
+'            mi.value = (need > 0 && tz > 0) ? spxFmt(spxR2(need / tz)) : '''';',
+'        }',
+'    }',
 '    document.querySelectorAll(''#spx-formas tr.spx-forma'').forEach(function (tr) {',
 '        var mon = tr.querySelector(''.spx-fmon'').value;',
 '        var tasa = mon === ''VES'' ? 1 : (spxN(tr.querySelector(''.spx-ftasa'').value) || spxTasa(mon));',
@@ -51375,6 +51386,7 @@ wwv_flow_imp_page.create_page(
 '}',
 'function spxAbono(inp) { spxAuto(inp.closest(''tr'')); spxCalc(); }',
 'function spxManual(inp) { inp.setAttribute(''data-manual'', ''1''); spxCalc(); }',
+'function spxFManual(inp) { inp.setAttribute(''data-manual'', ''1''); spxCalc(); }',
 'function spxTodo(b) {',
 '    var tr = b.closest(''tr'');',
 '    tr.querySelector(''.spx-abono'').value = spxFmt(parseFloat(tr.getAttribute(''data-saldo'')));',
@@ -51453,7 +51465,7 @@ wwv_flow_imp_page.create_page(
 '        tr.querySelector(''.spx-fforma'').value = f.id_forma_pago || '''';',
 '        tr.querySelector(''.spx-fmon'').value = f.moneda || ''VES'';',
 '        tr.querySelector(''.spx-ftasa'').value = f.moneda === ''VES'' ? ''1'' : spxF4(f.tasa || spxTasa(f.moneda));',
-'        tr.querySelector(''.spx-fmonto'').value = spxFmt(f.monto);',
+'        tr.querySelector(''.spx-fmonto'').value = spxFmt(f.monto); tr.querySelector(''.spx-fmonto'').setAttribute(''data-manual'', ''1'');',
 '        tr.querySelector(''.spx-figtf'').value = f.aplica_igtf || '''';',
 '        if (f.id_cuenta) { tr.querySelector(''.spx-fcuenta'').value = f.id_cuenta; }',
 '        tr.querySelector(''.spx-fref'').value = f.referencia || '''';',
@@ -51609,18 +51621,6 @@ wwv_flow_imp_page.create_page_item(
   'value_protected', 'N')).to_clob
 );
 wwv_flow_imp_page.create_page_plug(
- p_id=>wwv_flow_imp.id(43000000000002633)
-,p_plug_name=>'Registro del cobro'
-,p_static_id=>'cobro-pestanas'
-,p_plug_template=>4073835273271169698
-,p_plug_display_sequence=>15
-,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
-,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
-  'include_show_all', 'N',
-  'rds_mode', 'STANDARD',
-  'remember_selection', 'NO')).to_clob
-);
-wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002583)
 ,p_plug_name=>'Facturas por cobrar'
 ,p_static_id=>'cobro-facturas'
@@ -51690,7 +51690,6 @@ wwv_flow_imp_page.create_page_plug(
 ,p_lazy_loading=>false
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
-,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002584)
@@ -51739,7 +51738,7 @@ wwv_flow_imp_page.create_page_plug(
 '    end loop;',
 '    return ''<span id="spx-tasas" data-usd="'' || d(fn_tasa_ves(v_f, ''USD'')) || ''" data-eur="'' || d(fn_tasa_ves(v_f, ''EUR''))',
 '        || ''" data-mxn="'' || d(fn_tasa_ves(v_f, ''MXN'')) || ''"></span>''',
-'        || ''<p class="spx-ayuda">Cada forma en que el cliente entrego el dinero: el IGTF se calcula solo en las divisas ''',
+'        || ''<p class="spx-ayuda">Cada forma en que el cliente entrego el dinero (con una sola forma, el monto se propone solo: el abono menos las retenciones): el IGTF se calcula solo en las divisas ''',
 '        || ''(si la empresa y el cliente son contribuyentes especiales).</p>''',
 '        || ''<table class="spx-cc"><thead><tr><th>Forma de pago</th><th>Moneda</th><th>Tasa (Bs)</th><th>Monto</th>''',
 '        || ''<th>IGTF</th><th>Caja o banco</th><th>Referencia</th><th></th></tr></thead><tbody id="spx-formas"></tbody></table>''',
@@ -51747,7 +51746,7 @@ wwv_flow_imp_page.create_page_plug(
 '        || ''<td><select class="spx-fforma" onchange="spxFavor(this)">'' || v_fp || ''</select></td>''',
 '        || ''<td><select class="spx-fmon" onchange="spxMoneda(this)">'' || v_mon || ''</select></td>''',
 '        || ''<td><input class="spx-ftasa spx-in num" inputmode="decimal" oninput="spxCalc()"></td>''',
-'        || ''<td><input class="spx-fmonto spx-in num" inputmode="decimal" oninput="spxCalc()"></td>''',
+'        || ''<td><input class="spx-fmonto spx-in num" inputmode="decimal" oninput="spxFManual(this)"></td>''',
 '        || ''<td><select class="spx-figtf" onchange="spxCalc()"><option value="">Seg&uacute;n la regla</option>''',
 '        || ''<option value="S">S&iacute;</option><option value="N">No (exento)</option></select></td>''',
 '        || ''<td><select class="spx-fcuenta">'' || v_cta || ''</select></td>''',
@@ -51758,7 +51757,6 @@ wwv_flow_imp_page.create_page_plug(
 ,p_lazy_loading=>false
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
-,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002585)
@@ -51793,7 +51791,6 @@ wwv_flow_imp_page.create_page_plug(
 ,p_lazy_loading=>false
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
-,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_button(
  p_id=>wwv_flow_imp.id(43000000000002586)
