@@ -548,6 +548,7 @@ create or replace package body pkg_contabilidad as
         v_iva  number;
         v_inv  number;
         v_cxc  number;
+        v_dif  number;
         v_cxp  number;
         v_fon  number;
         v_pri  number;
@@ -615,12 +616,71 @@ create or replace package body pkg_contabilidad as
             end;
         end loop;
 
-        -- 2. cobros: caja o banco + retencion del cliente contra cuentas por cobrar a la tasa de la factura
+        -- 2. cobros (2026-11-30, V14): UN asiento por cobro. Debe: cada caja o banco (dinero + IGTF), las
+        --    retenciones de IVA y de ISLR del cliente. Haber: la cuenta por cobrar de cada factura (a su
+        --    tasa), el IGTF, el saldo a favor (anticipo del cliente) y la diferencia de tasa. Los cobros
+        --    cuyos recibos ya se asentaron uno por uno (doc_tipo RECIBO, antes del 2026-11-30) no se tocan.
+        for c in (select co.id_cobro, co.numero, co.fecha_cobro, co.saldo_favor_bs, co.id_cliente
+                    from cobros co
+                   where co.id_empresa = E and trunc(co.fecha_cobro) <= v_fin and co.estado = 'ACTIVO'
+                     and not exists (select 1 from ctb_asientos a where a.id_empresa = E and a.origen = 'AUTOMATICO'
+                                        and a.doc_tipo = 'COBRO' and a.id_doc = co.id_cobro and a.evento = 'COBRO')
+                     and not exists (select 1 from recibos x join ctb_asientos a on a.id_empresa = E
+                                        and a.origen = 'AUTOMATICO' and a.doc_tipo = 'RECIBO' and a.id_doc = x.id_recibo
+                                        and a.evento = 'COBRO'
+                                      where x.id_cobro = co.id_cobro)
+                   order by co.fecha_cobro, co.id_cobro) loop
+            savepoint sp_doc;
+            begin
+                v_dif := 0;
+                for fm in (select * from cobros_formas where id_cobro = c.id_cobro and estado = 'ACTIVO') loop
+                    l_add(fondo(fm.id_cuenta), nvl(fm.monto_bs, 0) + nvl(fm.igtf_bs, 0), 'D', 'Cobro ' || c.numero,
+                          fm.cod_moneda, nvl(fm.monto, 0) + nvl(fm.igtf_monto, 0), fm.tipo_cambio);
+                    if nvl(fm.igtf_bs, 0) <> 0 then
+                        l_add(fn_cuenta(E, case v_spe when 'S' then 'IGTF_POR_ENTERAR' else 'IGTF_PERCIBIDO' end),
+                              fm.igtf_bs, 'H', 'IGTF del cobro ' || c.numero);
+                    end if;
+                    v_dif := v_dif + nvl(fm.monto_bs, 0);
+                end loop;
+                for x in (select r.monto_factura, r.retencion_iva_bs, r.retencion_islr_bs, f.folio_factura,
+                                 f.tipo_cambio tc_fact, f.cod_moneda mon_fact, f.id_cliente
+                            from recibos r join facturas f on f.id_factura = r.id_factura
+                           where r.id_cobro = c.id_cobro and r.estado = 'ACTIVO') loop
+                    v_cxc := round(nvl(x.monto_factura, 0) * nvl(nullif(x.tc_fact, 0), 1), 2);
+                    l_add(fn_cuenta(E, 'RET_IVA_CLIENTES'), x.retencion_iva_bs, 'D',
+                          'Retencion de IVA del cliente, ' || x.folio_factura);
+                    if nvl(x.retencion_islr_bs, 0) <> 0 then
+                        l_add(fn_cuenta(E, 'RET_ISLR_CLIENTES'), x.retencion_islr_bs, 'D',
+                              'Retencion de ISLR del cliente, ' || x.folio_factura);
+                    end if;
+                    l_add(fn_cuenta(E, 'CXC'), v_cxc, 'H', 'Cobro de ' || x.folio_factura,
+                          x.mon_fact, x.monto_factura, x.tc_fact, 'C', x.id_cliente);
+                    v_dif := v_dif + nvl(x.retencion_iva_bs, 0) + nvl(x.retencion_islr_bs, 0) - v_cxc;
+                end loop;
+                if nvl(c.saldo_favor_bs, 0) <> 0 then
+                    l_add(fn_cuenta(E, 'ANTICIPO_CLIENTES'), c.saldo_favor_bs, 'H', 'Saldo a favor del cliente',
+                          null, null, null, 'C', c.id_cliente);
+                    v_dif := v_dif - c.saldo_favor_bs;
+                end if;
+                l_add(fn_cuenta(E, 'DIFERENCIAL_CAMBIARIO'), v_dif, 'H', 'Diferencia de tasa');
+                v_id := asentar(E, c.fecha_cobro, 'Cobro ' || c.numero, 'COBRO', c.id_cobro, 'COBRO', p_usuario);
+                if v_id is not null then p_creados := p_creados + 1; end if;
+            exception
+                when others then
+                    g_l.delete;
+                    rollback to sp_doc;
+                    falla('Cobro ' || c.numero);
+            end;
+        end loop;
+
+        -- 2b. recibos SIN cobro (2026-12-01): no los crea la app (todo cobro tiene su COBRO desde el
+        --     2026-11-30), pero una prueba puede insertarlos directo; se asientan uno por uno como antes.
         for r in (select x.id_recibo, x.fecha_cobro, x.cod_moneda, x.tipo_cambio, x.monto_cobrado, x.monto_bs,
                          x.monto_factura, x.igtf_bs, x.retencion_iva_bs, x.id_cuenta,
                          f.folio_factura, f.tipo_cambio tc_fact, f.cod_moneda mon_fact, f.id_cliente
                     from recibos x join facturas f on f.id_factura = x.id_factura
                    where x.id_empresa = E and trunc(x.fecha_cobro) <= v_fin and x.estado = 'ACTIVO'
+                     and x.id_cobro is null
                      and not exists (select 1 from ctb_asientos a where a.id_empresa = E and a.origen = 'AUTOMATICO'
                                         and a.doc_tipo = 'RECIBO' and a.id_doc = x.id_recibo and a.evento = 'COBRO')
                    order by x.fecha_cobro, x.id_recibo) loop
@@ -780,6 +840,9 @@ create or replace package body pkg_contabilidad as
         -- 7. anulaciones de documentos ya contabilizados: su reverso en el mes abierto
         for a in (select 'RECIBO' doc, x.id_recibo id, nvl(x.fecha_modificacion, sysdate) fecha
                     from recibos x where x.id_empresa = E and x.estado = 'ANULADO'
+                  union all
+                  select 'COBRO', x.id_cobro, nvl(x.fecha_modificacion, sysdate) from cobros x
+                   where x.id_empresa = E and x.estado = 'ANULADO'
                   union all
                   select 'PAGO', x.id_pago, nvl(x.fecha_modificacion, sysdate) from pagos x
                    where x.id_empresa = E and x.estado = 'ANULADO'

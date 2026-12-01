@@ -274,12 +274,13 @@ select substrb('L9: la 18 no tiene el bloque de IGTF percibido', 1, 300)
                       and upper(region_name) like '%IGTF%');
 /
 insert into tmp_lcv_fallas
-select substrb('L9: el bloque de IGTF no lee los recibos o no suma el IGTF en Bs', 1, 300)
+-- 2026-12-01 (V14): el IGTF percibido se lee de las formas de cobro (cobros_formas), no de recibos.
+select substrb('L9: el bloque de IGTF no lee las formas de cobro o no suma el IGTF en Bs', 1, 300)
   from dual
  where not exists (select 1 from apex_application_page_regions
                     where application_id = 100 and page_id = 18
                       and upper(region_name) like '%IGTF%'
-                      and instr(lower(to_clob(region_source)), 'recibos') > 0
+                      and instr(lower(to_clob(region_source)), 'cobros_formas') > 0
                       and instr(lower(to_clob(region_source)), 'igtf_bs') > 0);
 /
 

@@ -107,6 +107,7 @@ fixture 20261125_estados_volver_cobrar_verificacion.sql
 fixture 20261125_toma_fisica_verificacion.sql
 fixture 20261126_factura_desde_presupuesto_redondeo_verificacion.sql
 fixture 20261126_plan_mexico_verificacion.sql
+sql 20261130_cobros_multiples_verificacion.sql
 
 navegador 20261116_reporte_documentos_pagina.py
 navegador 20261118_libro_excel_navegador.py
@@ -132,3 +133,4 @@ navegador 20261127_igtf_pago_volver_navegador.py
 navegador 20261130_modulos_menu_navegador.py
 navegador 20261130_pestanas_navegador.py
 navegador 20261130_islr_xml_arc_navegador.py
+navegador 20261201_cobro_multiple_navegador.py

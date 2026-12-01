@@ -59,6 +59,7 @@ prompt ============================================================
 @@../tabla/ctb_contabilidad.sql
 @@../tabla/cuentas_fondos.sql
 @@../tabla/conciliaciones.sql
+@@../tabla/cobros.sql
 @@../tabla/recibos.sql
 @@../tabla/pagos.sql
 @@../tabla/pagos_detalle.sql

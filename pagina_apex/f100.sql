@@ -763,7 +763,7 @@ wwv_flow_imp_shared.create_list_item(
 ,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA'')'
 ,p_list_item_disp_condition2=>'PLSQL'
 ,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'24,25,35'
+,p_list_item_current_for_pages=>'24,25,35,59'
 );
 wwv_flow_imp_shared.create_list_item(
  p_id=>wwv_flow_imp.id(4300000000002437)
@@ -16265,7 +16265,7 @@ wwv_flow_imp_page.create_page_plug(
 '           ''ADMIN,GERENCIA,FACTURACION,PRUEBA'');',
 '    accion(''Nuevo presupuesto'', ''fa-file-text-o'',',
 '           dlg(''f?p='' || v(''APP_ID'') || '':7:'' || v(''APP_SESSION'') || ''::NO:7:P7_ID_PRESUPUESTO:''), ''ADMIN,GERENCIA,VENTAS,PRUEBA'');',
-'    accion(''Registrar cobro'', ''fa-money'', dlg(''f?p='' || v(''APP_ID'') || '':25:'' || v(''APP_SESSION'') || ''::NO:25::''),',
+'    accion(''Registrar cobro'', ''fa-money'', apex_page.get_url(p_page => 59, p_clear_cache => ''59''),',
 '           ''ADMIN,GERENCIA,FACTURACION,PRUEBA'');',
 '    accion(''Registrar compra'', ''fa-shopping-cart'', apex_page.get_url(p_page => 28, p_clear_cache => ''28''),',
 '           ''ADMIN,GERENCIA,CONTABILIDAD,ALMACEN,PRUEBA'');',
@@ -29907,12 +29907,13 @@ wwv_flow_imp_page.create_page_plug(
 ,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
 unistr('-- El IGTF se declara por fecha de cobro (se percibe al pagar), no por la fecha'),
 unistr('-- de la factura como el resto del libro. No es ingreso: es un impuesto por enterar.'),
+'-- 2026-11-30 (V14): el IGTF esta en las formas de cobro (COBROS_FORMAS), con la fecha del cobro.',
 'select r.cod_moneda as moneda,',
 '       count(*) as cobros,',
 '       to_char(round(sum(r.igtf_monto), 2), ''FM999G999G999G990D00'') as igtf_en_divisa,',
 '       to_char(round(sum(r.igtf_bs), 2), ''FM999G999G999G990D00'') as igtf_bs,',
-unistr('       to_char(round(sum(r.monto_neto), 2), ''FM999G999G999G990D00'') as neto_cobrado'),
-'  from recibos r',
+'       to_char(round(sum(r.monto + r.igtf_monto), 2), ''FM999G999G999G990D00'') as neto_cobrado',
+'  from (select x.*, c.fecha_cobro from cobros_formas x join cobros c on c.id_cobro = x.id_cobro) r',
 ' where r.estado = ''ACTIVO''',
 '   and nvl(r.igtf_bs, 0) > 0',
 '   and r.id_empresa in (select fn_clean_num(:F_EMPRESA_ACTIVA) from dual)',
@@ -38008,7 +38009,7 @@ wwv_flow_imp_page.create_page_button(
 ,p_button_template_id=>2084305881903810008
 ,p_button_is_hot=>'Y'
 ,p_button_image_alt=>'Registrar cobro'
-,p_button_redirect_url=>'f?p=&APP_ID.:25:&APP_SESSION.::&DEBUG.:25:::'
+,p_button_redirect_url=>'f?p=&APP_ID.:59:&APP_SESSION.::&DEBUG.:59:::'
 ,p_button_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,PRUEBA'')'
 ,p_button_condition2=>'PLSQL'
 ,p_button_condition_type=>'EXPRESSION'
@@ -46778,8 +46779,9 @@ wwv_flow_imp_page.create_page_plug(
 '                     -- 2026-11-26: saldo inicial de la cuenta, en Bs (a la tasa de su fecha si es en divisas).',
 '                     round(nvl(c.saldo_inicial, 0) * case when c.cod_moneda in (''VES'', ''BS'') then 1',
 '                           else nvl(fn_tasa_ves(nvl(c.fecha_saldo_inicial, trunc(c.fecha_creacion)), c.cod_moneda), 0) end, 2) ini,',
-'                     (select count(*) from recibos x where x.id_cuenta = c.id_cuenta and x.estado = ''ACTIVO'') n_cob,',
-'                     (select sum(round(x.monto_neto * nvl(x.tipo_cambio, 1), 2)) from recibos x',
+'                     -- 2026-11-30 (V14): el dinero que entra esta en las formas de cobro',
+'                     (select count(*) from cobros_formas x where x.id_cuenta = c.id_cuenta and x.estado = ''ACTIVO'') n_cob,',
+'                     (select sum(nvl(x.monto_bs, 0) + nvl(x.igtf_bs, 0)) from cobros_formas x',
 '                       where x.id_cuenta = c.id_cuenta and x.estado = ''ACTIVO'') ent,',
 '                     (select count(*) from pagos y where y.id_cuenta = c.id_cuenta and y.estado = ''ACTIVO'') n_pag,',
 '                     (select sum(nvl(y.monto_bs, 0) + nvl(y.igtf_bs, 0)) from pagos y',
@@ -47832,12 +47834,14 @@ wwv_flow_imp_page.create_page_plug(
 '        || case when v_abre then ''. Marca los movimientos que aparecen en el extracto del banco.'' end || ''</p>'';',
 '    v_html := v_html || ''<table class="spx-cc"><thead><tr><th></th><th>Tipo</th><th>Fecha</th><th>Documento</th>''',
 '        || ''<th>Referencia</th><th class="num">Importe ('' || v_mon || '')</th></tr></thead><tbody>'';',
-'    for m in (select ''R'' t, x.id_recibo id, x.fecha_cobro fecha, x.referencia ref,',
-'                     ''Cobro de '' || f.folio_factura doc, x.monto_neto monto, x.cod_moneda mon, x.tipo_cambio tc,',
-'                     x.id_conciliacion conc',
-'                from recibos x join facturas f on f.id_factura = x.id_factura',
+'    -- 2026-11-30 (V14): cada entrada es una forma de cobro (un cobro puede traer varias).',
+'    for m in (select ''R'' t, x.id_cobro_forma id, c.fecha_cobro fecha, x.referencia ref,',
+'                     ''Cobro '' || c.numero || '' de '' || cl.razon_social doc, x.monto + nvl(x.igtf_monto, 0) monto,',
+'                     x.cod_moneda mon, x.tipo_cambio tc, x.id_conciliacion conc',
+'                from cobros_formas x join cobros c on c.id_cobro = x.id_cobro',
+'                join clientes cl on cl.id_cliente = c.id_cliente',
 '               where x.id_cuenta = r.id_cuenta and x.estado = ''ACTIVO''',
-'                 and ((x.fecha_cobro between r.desde and r.hasta and x.id_conciliacion is null)',
+'                 and ((c.fecha_cobro between r.desde and r.hasta and x.id_conciliacion is null)',
 '                      or x.id_conciliacion = v_id)',
 '              union all',
 '              select ''P'', y.id_pago, y.fecha_pago, y.referencia, ''Pago a '' || pr.razon_social,',
@@ -51096,6 +51100,515 @@ wwv_flow_imp_page.create_page_plug(
 ,p_lazy_loading=>false
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
+);
+end;
+/
+prompt --application/pages/page_00059
+begin
+wwv_flow_imp_page.create_page(
+ p_id=>59
+,p_name=>'Cobro'
+,p_alias=>'NUEVO-COBRO'
+,p_step_title=>'Cobro'
+,p_warn_on_unsaved_changes=>'N'
+,p_autocomplete_on_off=>'OFF'
+,p_javascript_code=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'function spxNum(x) {',
+'    if (x === null || x === undefined) { return null; }',
+'    var s = String(x).replace(/\s/g, '''');',
+'    if (s === '''') { return null; }',
+'    var d = (apex.locale && apex.locale.getDecimalSeparator) ? apex.locale.getDecimalSeparator() : ''.'';',
+'    var g = (d === '','') ? ''.'' : '','';',
+'    var v = parseFloat(s.split(g).join('''').replace(d, ''.''));',
+'    return isNaN(v) ? null : v;',
+'}',
+'function spxFmt(n) {',
+'    try { return apex.locale.formatNumber(n, ''FM999G999G999G990D00''); } catch (e) { return n.toFixed(2); }',
+'}',
+'function spxN(x) { var v = spxNum(x); return v === null ? 0 : v; }',
+'function spxF4(n) { try { return apex.locale.formatNumber(n, ''FM999G999G990D0000''); } catch (e) { return n.toFixed(4); } }',
+'function spxR2(n) { return Math.round(n * 100) / 100; }',
+'/* Tasa en Bs de una moneda a la fecha del cobro (la pinta el servidor en spx-tasas). */',
+'function spxTasa(mon) {',
+'    if (!mon || mon === ''VES'' || mon === ''BS'') { return 1; }',
+'    var b = document.getElementById(''spx-tasas'');',
+'    return b ? parseFloat(b.getAttribute(''data-'' + mon.toLowerCase()) || ''0'') : 0;',
+'}',
+'function spxPon(id, v) { var e = document.getElementById(id); if (e) { e.textContent = spxFmt(v); } }',
+'/* Resumen en vivo: lo abonado, las retenciones y el dinero, todo en Bs. */',
+'function spxCalc() {',
+'    var res = document.getElementById(''spx-res''); if (!res) { return; }',
+'    var ab = 0, ret = 0, fo = 0, ig = 0;',
+'    var spe = res.getAttribute(''data-spe'') === ''S'', alic = parseFloat(res.getAttribute(''data-alic'') || ''0'');',
+'    document.querySelectorAll(''tr.spx-doc'').forEach(function (tr) {',
+'        ab += spxR2(spxN(tr.querySelector(''.spx-abono'').value) * parseFloat(tr.getAttribute(''data-tasa'')));',
+'        ret += spxN(tr.querySelector(''.spx-riva'').value) + spxN(tr.querySelector(''.spx-rislr'').value);',
+'    });',
+'    document.querySelectorAll(''#spx-formas tr.spx-forma'').forEach(function (tr) {',
+'        var mon = tr.querySelector(''.spx-fmon'').value;',
+'        var tasa = mon === ''VES'' ? 1 : (spxN(tr.querySelector(''.spx-ftasa'').value) || spxTasa(mon));',
+'        var m = spxN(tr.querySelector(''.spx-fmonto'').value);',
+'        fo += spxR2(m * tasa);',
+'        var ap = tr.querySelector(''.spx-figtf'').value;',
+'        if (ap === ''S'' || (ap === '''' && spe && mon !== ''VES'')) { ig += spxR2(spxR2(m * alic / 100) * tasa); }',
+'    });',
+'    spxPon(''spx-r-ab'', ab); spxPon(''spx-r-ret'', ret); spxPon(''spx-r-fo'', fo); spxPon(''spx-r-ig'', ig);',
+'    var d = spxR2(fo + ret - ab), e = document.getElementById(''spx-r-dif''), t = document.getElementById(''spx-r-dift'');',
+'    if (e) { e.textContent = spxFmt(Math.abs(d)); e.className = d < -0.01 ? ''mal'' : ''ok''; }',
+'    if (t) { t.textContent = d < -0.01 ? ''Falta'' : (d > 0.01 ? ''Sobra (saldo a favor del cliente)'' : ''Cuadra''); }',
+'}',
+'function spxTodo(b) {',
+'    var tr = b.closest(''tr'');',
+'    tr.querySelector(''.spx-abono'').value = spxFmt(parseFloat(tr.getAttribute(''data-saldo'')));',
+'    spxCalc();',
+'}',
+'function spxMoneda(sel) {',
+'    var tr = sel.closest(''tr''), t = spxTasa(sel.value);',
+'    tr.querySelector(''.spx-ftasa'').value = sel.value === ''VES'' ? ''1'' : spxF4(t);',
+'    spxCalc();',
+'}',
+'function spxAgregar() {',
+'    var tpl = document.getElementById(''spx-forma-tpl''), tb = document.getElementById(''spx-formas'');',
+'    if (!tpl || !tb) { return null; }',
+'    var tr = tpl.content.firstElementChild.cloneNode(true);',
+'    tb.appendChild(tr);',
+'    spxMoneda(tr.querySelector(''.spx-fmon''));',
+'    return tr;',
+'}',
+'function spxQuitar(b) { b.closest(''tr'').remove(); spxCalc(); }',
+'/* Lo escrito en facturas y formas se guarda en dos items (JSON) antes de enviar la pagina. */',
+'function spxSerializa() {',
+'    var docs = [], formas = [];',
+'    document.querySelectorAll(''tr.spx-doc'').forEach(function (tr) {',
+'        var a = spxN(tr.querySelector(''.spx-abono'').value);',
+'        var ri = spxN(tr.querySelector(''.spx-riva'').value), rs = spxN(tr.querySelector(''.spx-rislr'').value);',
+'        if (a <= 0 && ri <= 0 && rs <= 0) { return; }',
+'        var c = tr.querySelector(''.spx-concepto'').value;',
+'        docs.push({ id_factura: Number(tr.getAttribute(''data-id'')), monto: a, ret_iva: ri,',
+'                    comp_iva: tr.querySelector(''.spx-civa'').value.trim(), ret_islr: rs,',
+'                    id_concepto_islr: c ? Number(c) : null, comp_islr: tr.querySelector(''.spx-cislr'').value.trim() });',
+'    });',
+'    document.querySelectorAll(''#spx-formas tr.spx-forma'').forEach(function (tr) {',
+'        var m = spxN(tr.querySelector(''.spx-fmonto'').value); if (m <= 0) { return; }',
+'        var f = tr.querySelector(''.spx-fforma'').value, cta = tr.querySelector(''.spx-fcuenta'').value;',
+'        var mon = tr.querySelector(''.spx-fmon'').value, ig = tr.querySelector(''.spx-figtf'').value;',
+'        formas.push({ id_forma_pago: f ? Number(f) : null, moneda: mon,',
+'                      tasa: mon === ''VES'' ? 1 : spxN(tr.querySelector(''.spx-ftasa'').value), monto: m,',
+'                      aplica_igtf: ig ? ig : null, id_cuenta: cta ? Number(cta) : null,',
+'                      referencia: tr.querySelector(''.spx-fref'').value.trim() });',
+'    });',
+'    apex.item(''P59_DOCS_JSON'').setValue(JSON.stringify(docs));',
+'    apex.item(''P59_FORMAS_JSON'').setValue(JSON.stringify(formas));',
+'    return { docs: docs, formas: formas };',
+'}',
+'function spxGuardar() {',
+'    var s = spxSerializa();',
+'    if (!s.docs.length) { apex.message.alert(''Escribe lo que se abona al menos a una factura.''); return; }',
+'    apex.submit({ request: ''GUARDAR'', showProcessing: true });',
+'}',
+'/* Tras un error del servidor, la pagina vuelve con lo escrito: se repone desde los JSON. */',
+'function spxRepone() {',
+'    var docs = [], formas = [];',
+'    try { docs = JSON.parse(apex.item(''P59_DOCS_JSON'').getValue() || ''[]''); } catch (e) { docs = []; }',
+'    try { formas = JSON.parse(apex.item(''P59_FORMAS_JSON'').getValue() || ''[]''); } catch (e) { formas = []; }',
+'    docs.forEach(function (d) {',
+'        var tr = document.querySelector(''tr.spx-doc[data-id="'' + d.id_factura + ''"]''); if (!tr) { return; }',
+'        if (d.monto) { tr.querySelector(''.spx-abono'').value = spxFmt(d.monto); }',
+'        if (d.ret_iva) { tr.querySelector(''.spx-riva'').value = spxFmt(d.ret_iva); }',
+'        tr.querySelector(''.spx-civa'').value = d.comp_iva || '''';',
+'        if (d.ret_islr) { tr.querySelector(''.spx-rislr'').value = spxFmt(d.ret_islr); }',
+'        tr.querySelector(''.spx-concepto'').value = d.id_concepto_islr || '''';',
+'        tr.querySelector(''.spx-cislr'').value = d.comp_islr || '''';',
+'    });',
+'    formas.forEach(function (f) {',
+'        var tr = spxAgregar(); if (!tr) { return; }',
+'        tr.querySelector(''.spx-fforma'').value = f.id_forma_pago || '''';',
+'        tr.querySelector(''.spx-fmon'').value = f.moneda || ''VES'';',
+'        tr.querySelector(''.spx-ftasa'').value = f.moneda === ''VES'' ? ''1'' : spxF4(f.tasa || spxTasa(f.moneda));',
+'        tr.querySelector(''.spx-fmonto'').value = spxFmt(f.monto);',
+'        tr.querySelector(''.spx-figtf'').value = f.aplica_igtf || '''';',
+'        if (f.id_cuenta) { tr.querySelector(''.spx-fcuenta'').value = f.id_cuenta; }',
+'        tr.querySelector(''.spx-fref'').value = f.referencia || '''';',
+'    });',
+'    if (!document.querySelector(''#spx-formas tr.spx-forma'')) { spxAgregar(); }',
+'    spxCalc();',
+'}'))
+,p_inline_css=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'.t-Region-header { background: linear-gradient(135deg, #0076ce 0%, #005291 100%) !important;',
+'  border: none !important; padding: 0 14px !important; --ut-region-header-padding-y: 0.625rem !important; }',
+'.t-Region-header .t-Region-title, .t-Region-header .t-Region-title * { color: #ffffff !important;',
+'  font-weight: 600 !important; font-size: 0.95rem !important; }',
+'.spx-cc { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 10px; }',
+'.spx-cc th { text-align: left; padding: 7px 8px; border-bottom: 2px solid #d6e2ea; color: #0b4f7c; }',
+'.spx-cc td { padding: 5px 8px; border-bottom: 1px solid #eef2f5; vertical-align: middle; }',
+'.spx-cc .num, .spx-cc th.num { text-align: right; white-space: nowrap; }',
+'.spx-cc tr.spx-grp td { background: #f3f7fa; font-weight: 600; }',
+'.spx-cc tr.spx-tot td { border-top: 2px solid #94a3b8; font-weight: 600; }',
+'.spx-cc tr.spx-clic { cursor: pointer; } .spx-cc tr.spx-clic:hover td { background: #eaf3fb; }',
+'.spx-cc input { width: 100%; padding: 3px 6px; border: 1px solid #c9d6df; border-radius: 6px; font-size: 0.85rem; }',
+'.spx-cc input.num { text-align: right; }',
+'.spx-cc input:disabled { background: #f8fafc; color: #334155; border-color: #e2e8f0; }',
+'.spx-pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; background: #dbeafe; color: #1d4ed8; }',
+'.spx-pill.ok { background: #dcfce7; color: #15803d; } .spx-pill.off { background: #f1f5f9; color: #64748b; }',
+'.spx-pill.warn { background: #fef3c7; color: #92400e; }',
+'.spx-res { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 8px 0; }',
+'.spx-res div { border: 1px solid #e3e8ef; border-radius: 10px; padding: 8px 12px; background: #fff; }',
+'.spx-res small { display: block; font-size: 0.68rem; text-transform: uppercase; color: #64748b; letter-spacing: .05em; }',
+'.spx-res b { font-size: 1.1rem; } .spx-res .ok { color: #15803d; } .spx-res .mal { color: #b91c1c; }',
+'.spx-filtro { width: 100%; max-width: 420px; padding: 6px 10px; margin-bottom: 8px; border: 1px solid #c9d6df; border-radius: 8px; }',
+'.spx-ayuda { color: #475569; font-size: 0.85rem; margin: 4px 0 8px; }',
+'.spx-btn { padding: 4px 10px; border: 1px solid #0076ce; border-radius: 6px; background: #fff; color: #0076ce; cursor: pointer; }',
+'.spx-btn:hover { background: #0076ce; color: #fff; }',
+'.spx-cc input.spx-in { min-width: 90px; }',
+'.spx-cc select { padding: 3px 4px; border: 1px solid #c9d6df; border-radius: 6px; font-size: 0.85rem; max-width: 220px; }',
+'.spx-cc .spx-mini { font-size: 0.75rem; color: #64748b; }'))
+,p_javascript_code_onload=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'apex.jQuery(function ($) {',
+'    spxRepone();',
+'    // cambiar el cliente o la fecha recarga la pagina (facturas y tasas), conservando lo escrito',
+'    $(''#P59_ID_CLIENTE, #P59_FECHA'').on(''change'', function () {',
+'        spxSerializa();',
+'        apex.submit({ request: ''RECARGA'' });',
+'    });',
+'});'))
+,p_step_template=>4073832297226169690
+,p_page_template_options=>'#DEFAULT#'
+,p_protection_level=>'C'
+,p_page_component_map=>'16'
+);
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(43000000000002576)
+,p_process_sequence=>1
+,p_process_point=>'BEFORE_HEADER'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Valida rol cobro'
+,p_static_id=>'valida-rol-cobro'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta pagina.'');',
+'    end if;',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002577)
+,p_plug_name=>'Cobro'
+,p_static_id=>'cobro-cabecera'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>10
+,p_plug_item_display_point=>'ABOVE'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002578)
+,p_name=>'P59_ID_CLIENTE'
+,p_item_sequence=>10
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002577)
+,p_prompt=>'Cliente'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_lov=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'select c.razon_social || '' - '' || fn_formato_rif(c.rif) d, c.id_cliente r',
+'  from clientes c',
+' where c.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA)',
+'   and exists (select 1 from facturas f where f.id_cliente = c.id_cliente and f.tipo_documento = ''FAC''',
+'                and f.estado in (''TIMBRADA'', ''PARCIAL'') and fn_saldo_factura(f.id_factura) > 0.01)',
+' order by 1'))
+,p_lov_display_null=>'YES'
+,p_lov_null_text=>'-- Elige el cliente --'
+,p_cHeight=>1
+,p_colspan=>6
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002579)
+,p_name=>'P59_FECHA'
+,p_item_sequence=>20
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002577)
+,p_prompt=>'Fecha del cobro'
+,p_display_as=>'NATIVE_DATE_PICKER_APEX'
+,p_item_default_type=>'SQL_QUERY'
+,p_item_default=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'select trunc(sysdate) from dual'))
+,p_format_mask=>'DD/MM/YYYY'
+,p_cSize=>20
+,p_colspan=>3
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'display_as', 'POPUP',
+  'max_date', 'NONE',
+  'min_date', 'NONE',
+  'multiple_months', 'N',
+  'show_time', 'N',
+  'use_defaults', 'Y')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002580)
+,p_name=>'P59_OBSERVACIONES'
+,p_item_sequence=>30
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002577)
+,p_prompt=>'Observaciones'
+,p_display_as=>'NATIVE_TEXT_FIELD'
+,p_cSize=>30
+,p_cMaxlength=>400
+,p_colspan=>12
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002581)
+,p_name=>'P59_DOCS_JSON'
+,p_item_sequence=>40
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002577)
+,p_display_as=>'NATIVE_HIDDEN'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'value_protected', 'N')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002582)
+,p_name=>'P59_FORMAS_JSON'
+,p_item_sequence=>50
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002577)
+,p_display_as=>'NATIVE_HIDDEN'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'value_protected', 'N')).to_clob
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002583)
+,p_plug_name=>'Facturas por cobrar'
+,p_static_id=>'cobro-facturas'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>20
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_emp  number := fn_clean_num(:F_EMPRESA_ACTIVA);',
+'    v_cli  number := nullif(fn_clean_num(:P59_ID_CLIENTE), 0);',
+'    v_f    date := nvl(to_date(:P59_FECHA, ''DD/MM/YYYY''), trunc(sysdate));',
+'    v_html clob;',
+'    v_opc  varchar2(32767) := ''<option value="">-</option>'';',
+'    v_tasa number;',
+'    v_n    number := 0;',
+'    function d(x number) return varchar2 is',
+'    begin',
+'        return to_char(nvl(x, 0), ''FM9999999999990D000000'', ''nls_numeric_characters=''''.,'''''');',
+'    end;',
+'begin',
+'    if nvl(v_emp, 0) = 0 then',
+'        return ''<p>Elige la empresa en la barra de arriba.</p>'';',
+'    end if;',
+'    if v_cli is null then',
+'        return ''<p class="spx-ayuda">Elige el cliente para ver sus facturas por cobrar.</p>'';',
+'    end if;',
+'    for c in (select id_concepto, codigo, actividad from islr_conceptos where nvl(activo, ''S'') <> ''N'' order by codigo) loop',
+'        v_opc := v_opc || ''<option value="'' || c.id_concepto || ''">'' || sys.htf.escape_sc(c.codigo || '' - ''',
+'                 || substr(c.actividad, 1, 40)) || ''</option>'';',
+'    end loop;',
+'    v_html := ''<p class="spx-ayuda">Escribe lo que se abona a cada factura en su moneda (las retenciones''',
+'        || '' van incluidas). Si el cliente retuvo, escribe la retencion en bolivares y su comprobante.</p>''',
+'        || ''<table class="spx-cc"><thead><tr><th>Factura</th><th>Fecha</th><th>Moneda</th><th class="num">Saldo</th>''',
+'        || ''<th>Abono</th><th>Ret. IVA (Bs)</th><th>Comprobante IVA</th><th>Ret. ISLR (Bs)</th><th>Concepto ISLR</th>''',
+'        || ''<th>Comprobante ISLR</th></tr></thead><tbody>'';',
+'    for r in (select f.id_factura, f.folio_factura, f.fecha_emision, f.cod_moneda, fn_saldo_factura(f.id_factura) saldo',
+'                from facturas f',
+'               where f.id_empresa = v_emp and f.id_cliente = v_cli and f.tipo_documento = ''FAC''',
+'                 and f.estado in (''TIMBRADA'', ''PARCIAL'') and fn_saldo_factura(f.id_factura) > 0.01',
+'               order by f.fecha_emision, f.id_factura) loop',
+'        v_n := v_n + 1;',
+'        v_tasa := case when r.cod_moneda in (''VES'', ''BS'') then 1 else fn_tasa_ves(v_f, r.cod_moneda) end;',
+'        v_html := v_html || ''<tr class="spx-doc" data-id="'' || r.id_factura || ''" data-tasa="'' || d(v_tasa)',
+'            || ''" data-saldo="'' || d(r.saldo) || ''"><td><b>'' || sys.htf.escape_sc(r.folio_factura) || ''</b></td><td>''',
+'            || to_char(r.fecha_emision, ''DD/MM/YYYY'') || ''</td><td>'' || r.cod_moneda || ''</td><td class="num">''',
+'            || to_char(r.saldo, ''FM999G999G999G990D00'') || ''</td>''',
+'            || ''<td><input class="spx-abono spx-in num" inputmode="decimal" oninput="spxCalc()"> ''',
+'            || ''<button type="button" class="spx-btn" onclick="spxTodo(this)">Todo</button></td>''',
+'            || ''<td><input class="spx-riva spx-in num" inputmode="decimal" oninput="spxCalc()"></td>''',
+'            || ''<td><input class="spx-civa" maxlength="14" placeholder="14 d&iacute;gitos"></td>''',
+'            || ''<td><input class="spx-rislr spx-in num" inputmode="decimal" oninput="spxCalc()"></td>''',
+'            || ''<td><select class="spx-concepto">'' || v_opc || ''</select></td>''',
+'            || ''<td><input class="spx-cislr" maxlength="20"></td></tr>'';',
+'    end loop;',
+'    if v_n = 0 then',
+'        return ''<p class="spx-ayuda">Este cliente no tiene facturas por cobrar.</p>'';',
+'    end if;',
+'    return v_html || ''</tbody></table>'';',
+'end;'))
+,p_lazy_loading=>false
+,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
+,p_function_body_language=>'PLSQL'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002584)
+,p_plug_name=>'Formas de cobro'
+,p_static_id=>'cobro-formas'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>30
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_emp  number := fn_clean_num(:F_EMPRESA_ACTIVA);',
+'    v_f    date := nvl(to_date(:P59_FECHA, ''DD/MM/YYYY''), trunc(sysdate));',
+'    v_loc  varchar2(3);',
+'    v_mon  varchar2(4000);',
+'    v_fp   varchar2(32767) := ''<option value="">-</option>'';',
+'    v_cta  varchar2(32767);',
+'    function d(x number) return varchar2 is',
+'    begin',
+'        return to_char(nvl(x, 0), ''FM9999999999990D000000'', ''nls_numeric_characters=''''.,'''''');',
+'    end;',
+'begin',
+'    if nvl(v_emp, 0) = 0 then',
+'        return ''<p>Elige la empresa en la barra de arriba.</p>'';',
+'    end if;',
+'    select nvl(p.moneda_local, ''VES'') into v_loc from empresas e left join paises p on p.cod_pais = e.cod_pais',
+'     where e.id_empresa = v_emp;',
+'    v_mon := ''<option value="'' || v_loc || ''">'' || v_loc || ''</option><option value="USD">USD</option>''',
+'             || ''<option value="EUR">EUR</option>'';',
+'    for f in (select id_forma_pago, descripcion, genera_igtf from forma_pago where activo = ''Y'' order by descripcion) loop',
+'        v_fp := v_fp || ''<option value="'' || f.id_forma_pago || ''">'' || sys.htf.escape_sc(f.descripcion) || ''</option>'';',
+'    end loop;',
+'    for c in (select id_cuenta, nombre, cod_moneda from cuentas_fondos where id_empresa = v_emp and estado = ''ACTIVO''',
+'               order by case es_principal when ''S'' then 0 else 1 end, nombre) loop',
+'        v_cta := v_cta || ''<option value="'' || c.id_cuenta || ''">'' || sys.htf.escape_sc(c.nombre) || '' ('' || c.cod_moneda',
+'                 || '')</option>'';',
+'    end loop;',
+'    return ''<span id="spx-tasas" data-usd="'' || d(fn_tasa_ves(v_f, ''USD'')) || ''" data-eur="'' || d(fn_tasa_ves(v_f, ''EUR''))',
+'        || ''" data-mxn="'' || d(fn_tasa_ves(v_f, ''MXN'')) || ''"></span>''',
+'        || ''<p class="spx-ayuda">Cada forma en que el cliente entrego el dinero: el IGTF se calcula solo en las divisas ''',
+'        || ''(si la empresa y el cliente son contribuyentes especiales).</p>''',
+'        || ''<table class="spx-cc"><thead><tr><th>Forma de pago</th><th>Moneda</th><th>Tasa (Bs)</th><th>Monto</th>''',
+'        || ''<th>IGTF</th><th>Caja o banco</th><th>Referencia</th><th></th></tr></thead><tbody id="spx-formas"></tbody></table>''',
+'        || ''<template id="spx-forma-tpl"><tr class="spx-forma">''',
+'        || ''<td><select class="spx-fforma">'' || v_fp || ''</select></td>''',
+'        || ''<td><select class="spx-fmon" onchange="spxMoneda(this)">'' || v_mon || ''</select></td>''',
+'        || ''<td><input class="spx-ftasa spx-in num" inputmode="decimal" oninput="spxCalc()"></td>''',
+'        || ''<td><input class="spx-fmonto spx-in num" inputmode="decimal" oninput="spxCalc()"></td>''',
+'        || ''<td><select class="spx-figtf" onchange="spxCalc()"><option value="">Seg&uacute;n la regla</option>''',
+'        || ''<option value="S">S&iacute;</option><option value="N">No (exento)</option></select></td>''',
+'        || ''<td><select class="spx-fcuenta">'' || v_cta || ''</select></td>''',
+'        || ''<td><input class="spx-fref" maxlength="60"></td>''',
+'        || ''<td><button type="button" class="spx-btn" onclick="spxQuitar(this)">Quitar</button></td></tr></template>''',
+'        || ''<button type="button" class="spx-btn" onclick="spxAgregar()">+ Agregar forma de cobro</button>'';',
+'end;'))
+,p_lazy_loading=>false
+,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
+,p_function_body_language=>'PLSQL'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002585)
+,p_plug_name=>'Resumen'
+,p_static_id=>'cobro-resumen'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>40
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_emp  number := fn_clean_num(:F_EMPRESA_ACTIVA);',
+'    v_cli  number := nullif(fn_clean_num(:P59_ID_CLIENTE), 0);',
+'    v_spe  varchar2(1) := ''N'';',
+'begin',
+'    if nvl(v_emp, 0) = 0 then',
+'        return ''<p>Elige la empresa en la barra de arriba.</p>'';',
+'    end if;',
+'    for x in (select case when nvl(e.es_spe, ''N'') = ''S'' and nvl(c.es_spe, ''N'') = ''S'' then ''S'' else ''N'' end spe',
+'                from empresas e join clientes c on c.id_empresa = e.id_empresa',
+'               where e.id_empresa = v_emp and c.id_cliente = v_cli) loop',
+'        v_spe := x.spe;',
+'    end loop;',
+'    return ''<div id="spx-res" class="spx-res" data-spe="'' || v_spe || ''" data-alic="''',
+'        || to_char(nvl(fn_alicuota_igtf(v_emp), 0), ''FM990D00'', ''nls_numeric_characters=''''.,'''''') || ''">''',
+'        || ''<div><small>Abonado a las facturas (Bs)</small><b id="spx-r-ab">0,00</b></div>''',
+'        || ''<div><small>Retenciones (Bs)</small><b id="spx-r-ret">0,00</b></div>''',
+'        || ''<div><small>Dinero recibido (Bs)</small><b id="spx-r-fo">0,00</b></div>''',
+'        || ''<div><small>IGTF (Bs)</small><b id="spx-r-ig">0,00</b></div>''',
+'        || ''<div><small id="spx-r-dift">Cuadra</small><b id="spx-r-dif" class="ok">0,00</b></div></div>'';',
+'end;'))
+,p_lazy_loading=>false
+,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
+,p_function_body_language=>'PLSQL'
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(43000000000002586)
+,p_button_sequence=>50
+,p_button_plug_id=>wwv_flow_imp.id(43000000000002585)
+,p_button_name=>'BTN_GUARDAR_COBRO'
+,p_static_id=>'btn-guardar-cobro'
+,p_button_action=>'REDIRECT_URL'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'Y'
+,p_button_image_alt=>'Guardar cobro'
+,p_icon_css_classes=>'fa-save'
+,p_button_redirect_url=>'javascript:spxGuardar();'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(43000000000002587)
+,p_button_sequence=>60
+,p_button_plug_id=>wwv_flow_imp.id(43000000000002585)
+,p_button_name=>'BTN_VOLVER_RECIBOS'
+,p_static_id=>'btn-volver-recibos'
+,p_button_action=>'REDIRECT_URL'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'N'
+,p_button_image_alt=>'Volver a Recibos'
+,p_icon_css_classes=>'fa-arrow-left'
+,p_button_redirect_url=>'f?p=&APP_ID.:24:&APP_SESSION.::&DEBUG.:::'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(43000000000002588)
+,p_process_sequence=>10
+,p_process_point=>'AFTER_SUBMIT'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Guardar cobro'
+,p_static_id=>'guardar-cobro'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_id  number;',
+'    v_num varchar2(30);',
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta accion.'');',
+'    end if;',
+'    pkg_cobros.prc_registrar_cobro_multiple(',
+'        p_id_cliente    => nullif(fn_clean_num(:P59_ID_CLIENTE), 0),',
+'        p_fecha         => to_date(:P59_FECHA, ''DD/MM/YYYY''),',
+'        p_documentos    => :P59_DOCS_JSON,',
+'        p_formas        => :P59_FORMAS_JSON,',
+'        p_observaciones => :P59_OBSERVACIONES,',
+'        p_usuario       => :APP_USER,',
+'        p_id_cobro      => v_id);',
+'    select numero into v_num from cobros where id_cobro = v_id;',
+'    apex_util.set_session_state(''P59_DOCS_JSON'', null);',
+'    apex_util.set_session_state(''P59_FORMAS_JSON'', null);',
+'    apex_application.g_print_success_message := ''Cobro '' || v_num || '' registrado.'';',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+,p_process_when=>':REQUEST = ''GUARDAR'''
+,p_process_when_type=>'EXPRESSION'
+,p_process_when2=>'PLSQL'
+);
+wwv_flow_imp_page.create_page_branch(
+ p_id=>wwv_flow_imp.id(43000000000002589)
+,p_branch_name=>'Vuelve a Recibos'
+,p_branch_action=>'f?p=&APP_ID.:24:&SESSION.::&DEBUG.:::&success_msg=#SUCCESS_MSG#'
+,p_branch_point=>'AFTER_PROCESSING'
+,p_branch_type=>'REDIRECT_URL'
+,p_branch_condition_type=>'REQUEST_EQUALS_CONDITION'
+,p_branch_condition=>'GUARDAR'
+,p_branch_sequence=>10
 );
 end;
 /

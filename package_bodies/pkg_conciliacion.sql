@@ -98,10 +98,11 @@ create or replace package body pkg_conciliacion as
                     from json_table(nvl(p_json, '[]'), '$[*]'
                          columns (t varchar2(1) path '$.t', id number path '$.id', ok number path '$.ok')) jt) loop
             if m.t = 'R' then
-                update recibos x set x.conciliado = case when m.ok = 1 then 'S' else 'N' end,
+                -- 2026-11-30 (V14): una entrada es una forma de cobro (COBROS_FORMAS), no un recibo.
+                update cobros_formas x set x.conciliado = case when m.ok = 1 then 'S' else 'N' end,
                        x.fecha_conciliacion = case when m.ok = 1 then nvl(x.fecha_conciliacion, sysdate) end,
                        x.id_conciliacion = case when m.ok = 1 then p_id_conciliacion end
-                 where x.id_recibo = m.id
+                 where x.id_cobro_forma = m.id
                    and x.id_cuenta = r.id_cuenta
                    and x.estado = 'ACTIVO'
                    and (x.id_conciliacion is null or x.id_conciliacion = p_id_conciliacion);
@@ -126,8 +127,8 @@ create or replace package body pkg_conciliacion as
         select c.saldo_inicial, f.cod_moneda into v_ini, v_mon
           from conciliaciones c join cuentas_fondos f on f.id_cuenta = c.id_cuenta
          where c.id_conciliacion = p_id_conciliacion;
-        select nvl(sum(fn_importe(x.monto_neto, x.cod_moneda, x.tipo_cambio, x.fecha_cobro, v_mon)), 0)
-          into v_ent from recibos x
+        select nvl(sum(fn_importe(x.monto + nvl(x.igtf_monto, 0), x.cod_moneda, x.tipo_cambio, c.fecha_cobro, v_mon)), 0)
+          into v_ent from cobros_formas x join cobros c on c.id_cobro = x.id_cobro
          where x.id_conciliacion = p_id_conciliacion and x.estado = 'ACTIVO';
         select nvl(sum(fn_importe(y.monto + nvl(y.igtf_monto, 0), y.cod_moneda, y.tipo_cambio, y.fecha_pago, v_mon)), 0)
           into v_sal from pagos y
@@ -168,7 +169,7 @@ create or replace package body pkg_conciliacion as
         if r.estado <> 'ABIERTA' then
             raise_application_error(-20174, 'Solo se anula una conciliacion abierta (esta ' || r.estado || ').');
         end if;
-        update recibos x set x.conciliado = 'N', x.fecha_conciliacion = null, x.id_conciliacion = null
+        update cobros_formas x set x.conciliado = 'N', x.fecha_conciliacion = null, x.id_conciliacion = null
          where x.id_conciliacion = p_id_conciliacion;
         update pagos y set y.conciliado = 'N', y.fecha_conciliacion = null, y.id_conciliacion = null
          where y.id_conciliacion = p_id_conciliacion;

@@ -34,7 +34,14 @@ begin
     update pagos set id_conciliacion = null where id_conciliacion in
         (select id_conciliacion from conciliaciones c join cuentas_fondos f on f.id_cuenta = c.id_cuenta
           where f.nombre = 'DIAG CONC'); commit;
+    -- 2026-12-01 (V14): el recibo de prueba tiene su cobro y su forma; se borran y el contador de
+    -- folios COBRO vuelve al maximo real (una prueba no deja contadores por delante).
+    update cobros_formas set id_conciliacion = null where id_cobro in (select id_cobro from recibos where referencia = 'DIAG-CONC'); commit;
+    delete from cobros_formas where id_cobro in (select id_cobro from recibos where referencia = 'DIAG-CONC'); commit;
     delete from recibos where referencia = 'DIAG-CONC'; commit;
+    delete from cobros c where c.creado_por = 'DIAG' and not exists (select 1 from recibos r where r.id_cobro = c.id_cobro); commit;
+    update folio_contador set ultimo = nvl((select max(to_number(substr(numero, 3))) from cobros where id_empresa = 1), 0)
+     where id_empresa = 1 and tipo = 'COBRO'; commit;
     delete from pagos where referencia = 'DIAG-CONC'; commit;
     delete from conciliaciones where id_cuenta in (select id_cuenta from cuentas_fondos where nombre = 'DIAG CONC'); commit;
     delete from cuentas_fondos where nombre = 'DIAG CONC'; commit;
@@ -72,6 +79,15 @@ select 1, (select max(id_factura) from facturas where id_empresa = 1), date '202
 commit
 /
 
+-- 2026-12-01 (V14): el recibo directo necesita su cobro y su forma (la conciliacion lee las formas)
+begin
+    for r in (select id_recibo from recibos where referencia = 'DIAG-CONC') loop
+        pkg_cobros.prc_crear_cobro_de_recibo(r.id_recibo, 'DIAG');
+    end loop;
+    commit;
+end;
+/
+
 insert into pagos (id_empresa, id_proveedor, fecha_pago, cod_moneda, tipo_cambio, monto, monto_bs,
                    referencia, aplica_igtf, igtf_monto, igtf_bs, estado, creado_por, id_cuenta)
 select 1, (select max(id_proveedor) from proveedores where id_empresa = 1), date '2026-10-12', 'VES', 1, 30, 30,
@@ -100,7 +116,9 @@ declare
     end;
 begin
     select id_cuenta into v_cta from cuentas_fondos where nombre = 'DIAG CONC';
-    select id_recibo into v_rec from recibos where referencia = 'DIAG-CONC';
+    -- 2026-12-01 (V14): la entrada que se marca es la forma de cobro del recibo
+    select f.id_cobro_forma into v_rec from cobros_formas f join recibos r on r.id_recibo = f.id_recibo_origen
+     where r.referencia = 'DIAG-CONC';
     select id_pago into v_pag from pagos where referencia = 'DIAG-CONC';
 
     -- C1
@@ -175,7 +193,14 @@ end;
 begin
     update recibos set id_conciliacion = null where referencia = 'DIAG-CONC'; commit;
     update pagos set id_conciliacion = null where referencia = 'DIAG-CONC'; commit;
+    -- 2026-12-01 (V14): el recibo de prueba tiene su cobro y su forma; se borran y el contador de
+    -- folios COBRO vuelve al maximo real (una prueba no deja contadores por delante).
+    update cobros_formas set id_conciliacion = null where id_cobro in (select id_cobro from recibos where referencia = 'DIAG-CONC'); commit;
+    delete from cobros_formas where id_cobro in (select id_cobro from recibos where referencia = 'DIAG-CONC'); commit;
     delete from recibos where referencia = 'DIAG-CONC'; commit;
+    delete from cobros c where c.creado_por = 'DIAG' and not exists (select 1 from recibos r where r.id_cobro = c.id_cobro); commit;
+    update folio_contador set ultimo = nvl((select max(to_number(substr(numero, 3))) from cobros where id_empresa = 1), 0)
+     where id_empresa = 1 and tipo = 'COBRO'; commit;
     delete from pagos where referencia = 'DIAG-CONC'; commit;
     delete from conciliaciones where id_cuenta in (select id_cuenta from cuentas_fondos where nombre = 'DIAG CONC'); commit;
     delete from cuentas_fondos where nombre = 'DIAG CONC'; commit;

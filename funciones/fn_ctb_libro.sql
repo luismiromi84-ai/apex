@@ -201,7 +201,7 @@ begin
         -- desde los documentos del periodo (no hace falta haber contabilizado)
         declare
             v_bv number; v_iv number; v_bc number; v_ic number; v_rr number; v_ri number; v_rs number;
-            v_gc number; v_gp number; v_nr number;
+            v_gc number; v_gp number; v_nr number; v_rsc number;
         begin
             select nvl(sum(case when f.tipo_documento = 'NC' then -1 else 1 end * round(abs(f.subtotal) * nvl(nullif(f.tipo_cambio, 0), 1), 2)), 0),
                    nvl(sum(case when f.tipo_documento = 'NC' then -1 else 1 end * round(abs(f.monto_impuesto) * nvl(nullif(f.tipo_cambio, 0), 1), 2)), 0)
@@ -216,10 +216,15 @@ begin
               from compras c
              where c.id_empresa = p_empresa and c.estado not in ('BORRADOR', 'ANULADA')
                and trunc(c.fecha_emision) between v_desde and v_hasta;
-            select nvl(sum(r.retencion_iva_bs), 0), nvl(sum(r.igtf_bs), 0), count(case when r.retencion_iva_bs > 0 then 1 end)
-              into v_rr, v_gc, v_nr
+            select nvl(sum(r.retencion_iva_bs), 0), count(case when r.retencion_iva_bs > 0 then 1 end),
+                   nvl(sum(r.retencion_islr_bs), 0)
+              into v_rr, v_nr, v_rsc
               from recibos r
              where r.id_empresa = p_empresa and r.estado = 'ACTIVO' and trunc(r.fecha_cobro) between v_desde and v_hasta;
+            -- 2026-11-30 (V14): el IGTF percibido esta en las formas de cobro
+            select nvl(sum(x.igtf_bs), 0) into v_gc
+              from cobros_formas x join cobros c on c.id_cobro = x.id_cobro
+             where x.id_empresa = p_empresa and x.estado = 'ACTIVO' and trunc(c.fecha_cobro) between v_desde and v_hasta;
             select nvl(sum(case when x.tipo = 'IVA' then x.retenido_bs end), 0), nvl(sum(case when x.tipo = 'ISLR' then x.retenido_bs end), 0)
               into v_ri, v_rs
               from retenciones x
@@ -237,6 +242,7 @@ begin
             w('<tr class="spx-tot"><td colspan="2"><b>'
               || case when v_iv - v_ic - v_rr >= 0 then 'IVA a pagar estimado' else 'Excedente de cr&eacute;dito estimado' end
               || '</b> (sin excedentes de meses anteriores)</td>' || n(abs(v_iv - v_ic - v_rr), true) || '</tr>');
+            w('<tr>' || '<td>Retenciones de ISLR que te hicieron los clientes (anticipo del impuesto)</td>' || '<td></td>' || n(v_rsc) || '</tr>');
             w('<tr class="spx-grp"><td colspan="3"><b>RETENCIONES QUE SE ENTERAN AL SENIAT</b></td></tr>');
             w('<tr>' || '<td>Retenciones de IVA practicadas a proveedores</td>' || '<td></td>' || n(v_ri) || '</tr>');
             w('<tr>' || '<td>Retenciones de ISLR practicadas a proveedores</td>' || '<td></td>' || n(v_rs) || '</tr>');
