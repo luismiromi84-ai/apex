@@ -227,6 +227,49 @@ begin
 end;
 /
 
+-- L19 (2026-12-01): el IGTF cobrado en los cobros sale en el libro de ventas. Desde V14 el IGTF vive
+-- en las formas de cobro: la columna IGTF percibido de la factura lo suma (repartido si el cobro abona
+-- varias), y el total del libro es el IGTF de los cobros activos de sus facturas.
+insert into tmp_lcv_fallas
+select substrb('L19: la factura ' || fa.folio_factura || ' no muestra el IGTF de sus cobros ('
+               || x.igtf || ' Bs)', 1, 300)
+  from (select r.id_factura, sum(g.igtf * r.monto_bs / nullif(t.abonado, 0)) igtf
+          from recibos r
+          join (select id_cobro, sum(igtf_bs) igtf from cobros_formas where estado = 'ACTIVO' group by id_cobro) g
+            on g.id_cobro = r.id_cobro
+          join (select id_cobro, sum(monto_bs) abonado from recibos where estado = 'ACTIVO' group by id_cobro) t
+            on t.id_cobro = r.id_cobro
+         where r.estado = 'ACTIVO'
+         group by r.id_factura) x
+  join facturas fa on fa.id_factura = x.id_factura
+  join v_libro_ventas v on v.id_doc = x.id_factura
+ where x.igtf > 0.005 and v.transaccion = '01-reg' and v.igtf_percibido < round(x.igtf, 2) - 0.01;
+/
+
+-- L19b: el resumen trae el IGTF de los cobros del periodo (el mismo del bloque «IGTF percibido»).
+declare
+    v_h   clob;
+    v_esp number;
+begin
+    for r in (select distinct c.id_empresa, extract(month from c.fecha_cobro) mes, extract(year from c.fecha_cobro) anio
+                from cobros c join cobros_formas f on f.id_cobro = c.id_cobro
+                join empresas e on e.id_empresa = c.id_empresa
+               where f.estado = 'ACTIVO' and f.igtf_bs > 0 and nvl(e.cod_pais, 'VE') = 'VE'
+                 and c.id_empresa < 900000) loop
+        select nvl(sum(f.igtf_bs), 0) into v_esp
+          from cobros_formas f join cobros c on c.id_cobro = f.id_cobro
+         where f.estado = 'ACTIVO' and c.id_empresa = r.id_empresa
+           and extract(month from c.fecha_cobro) = r.mes and extract(year from c.fecha_cobro) = r.anio;
+        v_h := fn_libro_seniat('VENTAS', r.mes, r.anio, r.id_empresa, 'MES', 'S', 'RESUMEN');
+        if dbms_lob.instr(v_h, 'cobros del per') = 0
+           or dbms_lob.instr(v_h, to_char(v_esp, 'FM999G999G999G999G990D00', 'NLS_NUMERIC_CHARACTERS='',.''')) = 0 then
+            insert into tmp_lcv_fallas values (substrb('L19b: el resumen de ' || r.id_empresa || ' ' || r.mes || '/'
+                || r.anio || ' no trae el IGTF de los cobros (' || v_esp || ')', 1, 300));
+        end if;
+    end loop;
+end;
+/
+
 -- L8: el filtro Libro muestra un libro, el otro o los dos (condicion de cada region).
 insert into tmp_lcv_fallas
 select substrb('L8: la region ' || x.r || ' no depende de P18_LIBRO', 1, 300)

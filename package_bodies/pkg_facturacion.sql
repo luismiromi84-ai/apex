@@ -494,11 +494,12 @@ create or replace PACKAGE BODY pkg_facturacion AS
         END IF;  
 
         -- Numero de control: sale del rango de la providencia (EMPRESA_FISCAL).
-        -- Si se teclea, se valida contra el rango; si no, se asigna el siguiente
-        -- y se consume el contador atomico. Desde el 2026-11-25 (criterio del
-        -- contador) la serie es COMPARTIDA: facturas, notas de credito y notas
-        -- de debito toman el control de la MISMA secuencia correlativa. Sin rango
-        -- (Mexico) fn_asignar_control devuelve NULL y no se numera.
+        -- Si se teclea, se valida contra el rango. Si no, el borrador queda SIN
+        -- control: desde el 2026-12-01 (pedido del dueno) el siguiente se asigna al
+        -- PROCESAR (prc_procesar_factura), asi un borrador que no se emite no deja
+        -- huecos en la numeracion. Desde el 2026-11-25 (criterio del contador) la
+        -- serie es COMPARTIDA: facturas, notas de credito y notas de debito toman el
+        -- control de la MISMA secuencia correlativa.
         IF v_tipo_doc IN ('FAC', 'NC', 'ND') THEN
             IF p_nro_control IS NOT NULL THEN
                 v_nro_control := fn_control_en_rango(v_id_empresa, p_nro_control);
@@ -506,7 +507,7 @@ create or replace PACKAGE BODY pkg_facturacion AS
                 SELECT nro_control INTO v_nro_control
                   FROM facturas WHERE id_factura = p_id_factura;
             ELSE
-                v_nro_control := fn_asignar_control(v_id_empresa);
+                v_nro_control := NULL;
             END IF;
         ELSE
             v_nro_control := p_nro_control;
@@ -770,6 +771,32 @@ create or replace PACKAGE BODY pkg_facturacion AS
                     'El cliente ' || v_inactivo || ' esta INACTIVO: no se puede emitir la factura. '
                     || 'Activalo en Clientes (con su RIF correcto) o anula el borrador.');
             END IF;
+        END;
+
+        -- N de control (2026-12-01): se asigna al EMITIR, no al guardar el borrador. Si el
+        -- borrador ya lo trae (tecleado, o guardado antes de este cambio) se conserva. Sin
+        -- rango de la providencia (Mexico) fn_asignar_control devuelve NULL y no se numera.
+        -- La fila se bloquea primero: dos «Procesar» a la vez no consumen dos numeros.
+        DECLARE
+            v_ctl  facturas.nro_control%TYPE;
+            v_emp  facturas.id_empresa%TYPE;
+            v_tipo facturas.tipo_documento%TYPE;
+            v_est  facturas.estado%TYPE;
+        BEGIN
+            SELECT nro_control, id_empresa, NVL(tipo_documento, 'FAC'), estado
+              INTO v_ctl, v_emp, v_tipo, v_est
+              FROM facturas
+             WHERE id_factura = v_id_factura
+               FOR UPDATE;
+            IF v_ctl IS NULL AND v_tipo IN ('FAC', 'NC', 'ND') AND v_est = 'PENDIENTE' THEN
+                v_ctl := fn_asignar_control(v_emp);
+                IF v_ctl IS NOT NULL THEN
+                    UPDATE facturas SET nro_control = v_ctl WHERE id_factura = v_id_factura;
+                END IF;
+            END IF;
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                raise_application_error(-20003, 'No se encontró la factura con ID: ' || v_id_factura);
         END;
 
         UPDATE facturas SET

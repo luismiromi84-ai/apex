@@ -5,6 +5,7 @@
 Crea sus propios datos en el rango de prueba (cliente 900060 y dos facturas en Bs de la empresa 1) y al final
 los borra todos, junto con el cobro, y devuelve el contador de folios COBRO al maximo real.
 
+  W0 el registro va por pestanas (facturas, formas, resumen) y abre en la primera
   W1 al elegir el cliente se listan sus dos facturas por cobrar
   W2 el resumen en vivo: F1 todo (1.160) + F2 300 con 10 Bs de ISLR; formas 1.200 + 300 Bs -> sobran 50
   W3 si falta dinero, el cobro se rechaza diciendo cuanto falta y lo escrito se conserva
@@ -116,6 +117,18 @@ try:
     time.sleep(2)
     ids = nav.js('[...document.querySelectorAll("tr.spx-doc")].map(function(t){return t.getAttribute("data-id");}).join(",")')
     ok("W1 al elegir el cliente se listan sus dos facturas", ids == "%d,%d" % (F1, F2), ids)
+    # W0 (2026-12-01, pedido del dueno): el registro va por pestanas, sin «Mostrar todo», y abre en
+    # «Facturas por cobrar»; las otras dos partes no se ven hasta elegir su pestana.
+    pest = nav.js('JSON.stringify({t: [...document.querySelectorAll(".apex-rds li a, .apex-rds-item a")]'
+                  '.map(function(a){return a.innerText.trim();}),'
+                  ' f: !!(document.getElementById("R43000000000002583") || {}).offsetParent,'
+                  ' r: !!(document.getElementById("R43000000000002585") || {}).offsetParent})')
+    import json as _j
+    pt = _j.loads(pest or "{}")
+    ok("W0 registro por pestanas: Facturas por cobrar, Formas de cobro y Resumen; abre en la primera",
+       pt.get("t") == ["Facturas por cobrar", "Formas de cobro", "Resumen"] and pt.get("f") and not pt.get("r"), pt)
+    if os.environ.get("CAPTURA_COBRO"):
+        nav.captura(os.environ["CAPTURA_COBRO"])
 
     # W3 primero: falta dinero (forma 2 = 100 en vez de 300)
     r = llena(nav, "300", "100")

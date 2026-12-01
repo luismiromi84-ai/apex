@@ -172,9 +172,12 @@ no cambia (`-20161`); anular no mueve el kardex.
 3. **N° de control (Venezuela):** se toma del **rango de la providencia** (`EMPRESA_FISCAL`,
    `CONTROL_DESDE`…`CONTROL_HASTA`) con contador atómico por empresa, formato `00-000123`. El rango
    agotado es error `-20062`; un control tecleado fuera de rango o con otro prefijo, `-20063`.
+   **El N° de control se asigna al PROCESAR** el documento, no al guardar el borrador (2026-12-01):
+   un borrador no consume número, así que uno que no se emite no deja huecos. Si se teclea (formato
+   ya impreso) se respeta. Los borradores guardados antes de ese día conservan el suyo.
    **La numeración de control es COMPARTIDA** (criterio del contador, 2026-11-25): facturas, notas
    de crédito y notas de débito toman el N° de control de **una misma secuencia correlativa**, en el
-   orden en que se crean. Ejemplo: F-1 → `00-000001`, F-2 → `00-000002`, NC-1 → `00-000003`,
+   orden en que se procesan. Ejemplo: F-1 → `00-000001`, F-2 → `00-000002`, NC-1 → `00-000003`,
    ND-1 → `00-000004`, F-3 → `00-000005`. El folio de cada tipo sigue su propia serie.
    Las notas emitidas antes de esa fecha quedaron sin control (no se renumeran).
    **El rango tiene que servir para numerar:** «desde» y «hasta» con el **mismo prefijo** y la **misma
@@ -195,7 +198,8 @@ no cambia (`-20161`); anular no mueve el kardex.
    **«Anular» es solo para facturas (FAC):** a una nota de crédito o débito no se le ofrece; para
    revertir una nota se emite el documento contrario (una ND para una NC).
    **Un borrador (PENDIENTE) se anula sin nota de crédito:** nunca se emitió. Queda `ANULADA` y
-   **conserva su folio y su N° de control** (no se borra: la numeración fiscal no puede tener huecos).
+   **conserva su folio** (no se borra) y, como nunca se procesó, no tiene N° de control ni va al
+   libro (si lo tenía de antes del 2026-12-01, lo conserva y sale en el libro como anulado).
    **A un cliente INACTIVO no se le factura** (`-20068`): ni se guarda ni se emite una factura suya;
    las notas sí, para poder anular sus facturas anteriores.
    **Qué significa `ANULADA` en Venezuela:** la factura queda sin efecto fiscal **por su nota de
@@ -337,16 +341,19 @@ no cambia (`-20161`); anular no mueve el kardex.
      comprobante de retención de IVA, planilla de importación, N° de factura / control / notas, total
      con IVA, **compras sin derecho a crédito**, **Importaciones** y **Compras internas** (base, % e
      IVA), **IVA retenido** al vendedor e **IGTF pagado**.
-   - El **total con IVA** es no gravadas + base + IVA: **el IGTF no entra**; va en su columna.
+   - El **total con IVA** es no gravadas + base + IVA: **el IGTF no entra**; va en su columna. El
+     **IGTF percibido** de una factura es el de sus líneas más el **IGTF de sus cobros** (repartido por
+     lo abonado si un cobro paga varias facturas). El resumen trae también el **IGTF de los cobros del
+     período**, por fecha de cobro, que es el que se declara por quincena.
    - Al pie, el **resumen**: base imponible, débito (o crédito) fiscal e IVA retenido por alícuota
      (general 16 %, general + adicional, reducida, exportación / importación y no gravadas).
    - No hay ventas por cuenta de terceros ni importaciones en el sistema: esas columnas salen en 0.
 5. **Contribuyente o no** sale de la ficha del cliente (**Contribuyente de IVA**). Al crear el campo,
    las personas naturales que no son agentes de retención quedaron como no contribuyentes.
-6. **Un borrador no va al libro** (factura `PENDIENTE`, compra `BORRADOR`): no se emitió. Como la
-   factura en borrador ya tiene su **N° de control**, el libro **avisa** de los borradores con control
-   del período: hay que procesarlos o anularlos antes de declarar, para que la numeración no tenga
-   huecos.
+6. **Un borrador no va al libro** (factura `PENDIENTE`, compra `BORRADOR`): no se emitió, y desde el
+   2026-12-01 tampoco tiene N° de control (se asigna al procesar). Si queda algún borrador con control
+   de antes, el libro **avisa**: hay que procesarlo o anularlo antes de declarar, para que la
+   numeración no tenga huecos.
 7. México conserva su libro unificado (ventas y compras con el 8 % y sin retención); el bloque de un
    país **no** se muestra en el otro.
 8. Descarga en **Excel** (números de verdad, RIF y N° de control como texto para no perder ceros) y en

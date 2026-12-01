@@ -46,6 +46,17 @@ with lin as (
       from facturas_det d
       join facturas f on f.id_factura = d.id_factura
       left join impuestos i on i.id_impuesto = d.id_impuesto
+), igc as (
+    -- IGTF de los cobros activos, repartido entre sus facturas por lo abonado en Bs
+    select r.id_factura,
+           sum(g.igtf * r.monto_bs / nullif(t.abonado, 0)) as igtf
+      from recibos r
+      join (select id_cobro, sum(igtf_bs) as igtf from cobros_formas
+             where estado = 'ACTIVO' group by id_cobro) g on g.id_cobro = r.id_cobro
+      join (select id_cobro, sum(monto_bs) as abonado from recibos
+             where estado = 'ACTIVO' group by id_cobro) t on t.id_cobro = r.id_cobro
+     where r.estado = 'ACTIVO'
+     group by r.id_factura
 ), tot as (
     select id_factura,
            sum(case when es_igtf = 'N' and pct = 0 then base_bs else 0 end) as no_gravadas,
@@ -88,17 +99,23 @@ select f.id_empresa,
        round(s.sg * nvl(t.iva_reducida, 0), 2) as iva_reducida,
        round(s.sg * nvl(t.base_adicional, 0), 2) as base_adicional,
        round(s.sg * nvl(t.iva_adicional, 0), 2) as iva_adicional,
-       round(s.sg * nvl(t.igtf, 0), 2) as igtf_percibido,
+       round(s.sg * (nvl(t.igtf, 0) + nvl(ig.igtf, 0)), 2) as igtf_percibido,
        round(s.sg * nvl(f.retencion_iva_bs, 0), 2) as iva_retenido,
        f.estado
   from facturas f
   join clientes c on c.id_cliente = f.id_cliente
   left join tot t on t.id_factura = f.id_factura
+  left join igc ig on ig.id_factura = f.id_factura
   cross join lateral (
       select case when f.estado = 'ANULADA' then 0 else 1 end
              * case when f.tipo_documento = 'NC' then -1 else 1 end as sg
         from dual) s
  where f.estado <> 'PENDIENTE'
+   -- un borrador anulado sin N de control nunca se emitio (desde el 2026-12-01 el control se asigna
+   -- al procesar): no va al libro. Solo si la empresa numera con rango; sin rango nadie tiene control.
+   and not (f.estado = 'ANULADA' and f.nro_control is null
+            and exists (select 1 from empresa_fiscal ef
+                         where ef.id_empresa = f.id_empresa and ef.control_desde is not null))
 /
 
 -- vistas/v_libro_compras.sql
@@ -244,7 +261,7 @@ create or replace function fn_libro_seniat (
     -- ------------------------------------------------------------------ ventas
     procedure resumen_ventas is
         r_ng number; r_bg number; r_ig number; r_rg number; r_ba number; r_ia number; r_ra number;
-        r_br number; r_ir number; r_rr number; r_igtf number;
+        r_br number; r_ir number; r_rr number; r_igtf number; r_igc number;
     begin
         select nvl(sum(no_gravadas), 0),
                nvl(sum(base_general), 0), nvl(sum(iva_general), 0),
@@ -270,8 +287,16 @@ create or replace function fn_libro_seniat (
           || '<th>D&eacute;bito fiscal</th><th>IVA retenido por el comprador</th></tr></thead><tbody>');
         w(fila_res('Totales', 0, 0, 0, 'tot'));
         w('</tbody></table>');
+        -- El IGTF se declara por la FECHA DEL COBRO (por quincena): es el mismo numero del bloque
+        -- «IGTF percibido del periodo» de la pantalla. El de las facturas del libro puede ser otro
+        -- (una factura de este mes cobrada el mes que viene, o al reves).
+        select nvl(sum(f.igtf_bs), 0) into r_igc
+          from cobros_formas f join cobros c on c.id_cobro = f.id_cobro
+         where f.estado = 'ACTIVO' and c.id_empresa = p_id_empresa
+           and c.fecha_cobro >= v_desde and c.fecha_cobro < v_hasta;
         w('<table class="res"><tbody>'
-          || fila_res('IGTF percibido en las facturas del per&iacute;odo', null, r_igtf, null, 'tot')
+          || fila_res('IGTF percibido de las facturas del libro (columna IGTF percibido)', null, r_igtf, null)
+          || fila_res('IGTF percibido en los cobros del per&iacute;odo (se declara por quincena)', null, r_igc, null, 'tot')
           || '</tbody></table>');
     end;
 

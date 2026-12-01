@@ -1,0 +1,2 @@
+2026-12-01 registro del cobro (59) por pestanas
+import 127 OK; post 4/4; cobro_multiple_navegador W0-W5 FALLAS=0; pestanas_navegador FALLAS=0

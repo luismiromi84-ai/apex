@@ -1,0 +1,5 @@
+2026-12-01 N de control al procesar
+migracion 20261201_control_al_procesar.sql: 4 sentencias OK, 0 invalidos
+import f100: 127 OK; post 4/4
+suite sin navegador: 102/103 -> borrador_cliente_inactivo B2 actualizado a la regla nueva, FALLAS=0
+control_factura_verificacion C6-C9: FALLAS=0
