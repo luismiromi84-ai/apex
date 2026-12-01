@@ -52,6 +52,11 @@ cu.execute("""insert into usuario (username,email,password_hash,estado,id_empres
  values ('diag.xls','diag.xls@synpex.local',sypex_hash_password('Diag#2026'),'ACTIVO',1,
  (select id_rol from syn_roles where codigo_rol='ADMIN'),'N',0)""")
 con.commit()
+# 2026-12-01: el periodo se fija en el mes de la factura con control ...000123 (a inicio de mes el
+# periodo actual sale vacio y el caso «ceros del control» fallaba sin motivo)
+cu.execute("select to_number(to_char(max(fecha_emision),'MM')), to_number(to_char(max(fecha_emision),'YYYY'))"
+           " from facturas where id_empresa = 1 and nro_control like '%000123'")
+MES, ANIO = cu.fetchone()
 con.close()
 
 proc = subprocess.Popen([EDGE, "--headless=new", "--disable-gpu", "--no-first-run",
@@ -126,6 +131,12 @@ try:
     js('window.location.href="%s/f?p=100:18:%s"' % (BASE, ses))
     esperar('document.readyState === "complete" && !!window.apex')
     time.sleep(4)
+    if MES:
+        js('(function(){apex.item("P18_MES").setValue("%d"); apex.item("P18_ANIO").setValue("%d");'
+           'apex.submit({showProcessing:true});})()' % (MES, ANIO))
+        time.sleep(4)
+        esperar('document.readyState === "complete" && !!window.apex')
+        time.sleep(3)
 
     # Clic real sobre el boton «Excel fiscal»
     caja = js('(function(){var b=document.querySelector(\'[data-otel-label="BTN_EXCEL_LIBRO"]\')'
@@ -169,6 +180,9 @@ try:
             ("fila de TOTALES", "TOTALES" in texto),
             ("formato contable de Excel", 'mso-number-format:"#\\,##0\\.00"' in texto),
             ("ceros del control conservados", "00-000123" in texto),
+            # 2026-12-01: el libro no lleva estado (formato del SENIAT), si el tipo de transaccion
+            ("tipo de transaccion y sin estado", "Tipo de transacci" in texto and ">Estado<" not in texto
+                                                 and "01-reg" in texto),
         ]
         for nombre, ok in pruebas:
             print(("  OK  " if ok else "  MAL ") + nombre)

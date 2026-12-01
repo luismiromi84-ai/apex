@@ -107,6 +107,22 @@ begin
             return null;
     end;
 
+    -- 2026-12-01 (V14): si el recibo es parte de un cobro con varias facturas, varias formas o saldo a
+    -- favor, el papel es el del cobro completo (fn_imprimir_cobro). El cobro simple sigue con este.
+    if v_rec.id_cobro is not null then
+        declare
+            v_nr number; v_nf number; v_fav number;
+        begin
+            select (select count(*) from recibos where id_cobro = v_rec.id_cobro),
+                   (select count(*) from cobros_formas where id_cobro = v_rec.id_cobro),
+                   (select nvl(saldo_favor_bs, 0) from cobros where id_cobro = v_rec.id_cobro)
+              into v_nr, v_nf, v_fav from dual;
+            if v_nr > 1 or v_nf > 1 or v_fav > 0 then
+                return fn_imprimir_cobro(v_rec.id_cobro);
+            end if;
+        end;
+    end if;
+
     -- La empresa que cobra. La fila fiscal puede no existir: se imprime vacia.
     select e.nombre_empresa, nvl(fn_formato_rif(e.rfc), '-'),
            nvl(e.cod_pais, 'VE'), f.direccion_fiscal, f.telefono, f.email

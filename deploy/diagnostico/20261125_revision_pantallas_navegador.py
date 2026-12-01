@@ -3,7 +3,7 @@
 """Revision de pantallas pedida por el duenio (2026-11-25), en navegador real y SIN modificar datos.
 
   R1 Facturacion (8): las facturas PAGADAS no salen en la lista (siguen en Reportes)
-  R2 Libro (18): el estado lleva insignia de color
+  R2 Libro (18): sin estado (formato del SENIAT); columna «Tipo de transaccion» con 01-reg / 03-anu
   R3 Libro (18): en una fila de venta la celda «Ver compra» queda vacia (y viceversa)
   R4 Compra impresa (39): boton «Volver a la compra» que regresa a la compra (28)
   R5 Kardex (43) filtrado por un articulo: sin «modelo de formato numerico no valido»
@@ -53,6 +53,12 @@ cur.execute("""select e.id_empresa from empresas e where e.cod_pais = 'VE' and e
 EMP = cur.fetchone()[0]
 cur.execute("""select max(k.id_producto_servicio) from kardex_mov k where k.id_empresa = :e""", e=EMP)
 ART = cur.fetchone()[0]
+# 2026-12-01: los filtros del Libro (18) y de Reportes (17) arrancan en el mes en curso, que al empezar un mes
+# puede no tener documentos; la prueba se fija en el ultimo mes con facturas o compras de la empresa.
+cur.execute("""select max(f) from (select max(fecha_emision) f from facturas where id_empresa = :e
+                                   union all select max(fecha_emision) from compras where id_empresa = :e)""", e=EMP)
+ULT = cur.fetchone()[0]
+MES, ANIO = ULT.month, ULT.year
 
 U = "diag.revision"
 BORRA = ("begin delete from usuario_empresa where usuario_id in (select usuario_id from usuario "
@@ -94,17 +100,32 @@ try:
     ok("R1 la lista de facturacion no muestra PAGADAS", "PAGADA" not in str(estados).split(","), estados)
 
     # R2 / R3
-    abre(18, 'document.readyState === "complete" && document.querySelectorAll("table.a-IRR-table").length > 0')
+    abre(18, 'document.readyState === "complete" && !!window.apex && !!apex.item("P18_MES")')
+    nav.js('(function(){apex.item("P18_MES").setValue("%d"); apex.item("P18_ANIO").setValue("%d");'
+           'apex.submit({showProcessing:true});})()' % (MES, ANIO))
+    time.sleep(4)
+    nav.esperar('document.readyState === "complete" && document.querySelectorAll("table.a-IRR-table").length > 0', 40)
+    time.sleep(2)
+    # 2026-12-01: el libro no lleva estado; el tipo de transaccion (01-reg / 03-anu) lo reemplaza
     insignias = nav.js('document.querySelectorAll("table.a-IRR-table .status-badge").length')
-    filas = nav.js('document.querySelectorAll("table.a-IRR-table tr").length')
-    ok("R2 el estado del libro lleva insignia de color", (insignias or 0) > 0, (insignias, filas))
+    cab = nav.js('[...document.querySelectorAll("table.a-IRR-table th")].map(function(h){return h.innerText.trim();}).join("|")')
+    tipos = nav.js('[...document.querySelectorAll("table.a-IRR-table td")].map(function(td){return td.innerText.trim();})'
+                   '.filter(function(x){return x==="01-reg"||x==="03-anu";}).length')
+    ok("R2 el libro no lleva estado y si el tipo de transaccion",
+       (insignias or 0) == 0 and "Estado" not in str(cab).split("|") and "transacci" in str(cab) and (tipos or 0) > 0,
+       (insignias, tipos, cab))
     malas = nav.js('''(function(){var n=0;document.querySelectorAll("table.a-IRR-table td a").forEach(function(a){
         var h=decodeURIComponent(a.getAttribute("href")||"");
         if (/p28_id_compra=(&|,|$)/.test(h) || /p9_id_factura=(&|,|$)/.test(h)) { n++; } });return n;})()''')
     ok("R3 ninguna celda del libro lleva un enlace sin documento", malas == 0, malas)
 
     # R7 (reportes) y de alli R4 (compra impresa)
-    abre(17, 'document.readyState === "complete" && document.querySelectorAll("table.a-IRR-table").length > 0')
+    abre(17, 'document.readyState === "complete" && !!window.apex && !!apex.item("P17_DESDE")')
+    nav.js('(function(){apex.item("P17_DESDE").setValue("01/%02d/%d"); apex.item("P17_HASTA").setValue("");'
+           'apex.submit({request:"APLICAR", showProcessing:true});})()' % (MES, ANIO))
+    time.sleep(4)
+    nav.esperar('document.readyState === "complete" && document.querySelectorAll("table.a-IRR-table").length > 0', 40)
+    time.sleep(2)
     cab = nav.js('[...document.querySelectorAll("table.a-IRR-table th")].map(function(h){return h.innerText.trim();}).join("|")')
     sin_ver = nav.js('''(function(){var n=0;document.querySelectorAll("table.a-IRR-table tr").forEach(function(tr,i){
         if(i===0){return;} if(tr.querySelectorAll("td").length && !tr.querySelector("td a[href]")){n++;} });return n;})()''')

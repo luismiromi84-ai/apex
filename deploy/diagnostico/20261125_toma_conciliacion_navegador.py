@@ -45,7 +45,15 @@ def limpia():
     cur.execute("update recibos set id_conciliacion = null where referencia = 'DIAG-CONC-N'")
     cur.execute("update pagos set id_conciliacion = null where referencia = 'DIAG-CONC-N'")
     con.commit()
+    # 2026-12-01 (V14): el recibo de prueba tiene su cobro y su forma
+    cur.execute("update cobros_formas set id_conciliacion = null where id_cobro in (select id_cobro from recibos where referencia = 'DIAG-CONC-N')")
+    cur.execute("delete from cobros_formas where id_cobro in (select id_cobro from recibos where referencia = 'DIAG-CONC-N')")
+    con.commit()
     cur.execute("delete from recibos where referencia = 'DIAG-CONC-N'")
+    con.commit()
+    cur.execute("delete from cobros c where c.creado_por = 'DIAG' and not exists (select 1 from recibos r where r.id_cobro = c.id_cobro)")
+    cur.execute("""update folio_contador set ultimo = nvl((select max(to_number(substr(numero, 3))) from cobros
+                    where id_empresa = 1), 0) where id_empresa = 1 and tipo = 'COBRO'""")
     con.commit()
     cur.execute("delete from pagos where referencia = 'DIAG-CONC-N'")
     con.commit()
@@ -69,6 +77,9 @@ cur.execute("""insert into recibos (id_empresa, id_factura, fecha_cobro, cod_mon
                select 1, (select max(id_factura) from facturas where id_empresa = 1), date '2026-10-10', 'VES', 1,
                       100, 100, 100, 'N', 0, 0, 0, 100, 'DIAG-CONC-N', 'N', 'ACTIVO', 'DIAG', :c from dual""", c=CTA)
 con.commit()
+# 2026-12-01 (V14): la conciliacion lee las formas de cobro: el recibo directo necesita su cobro y su forma
+cur.execute("""begin for r in (select id_recibo from recibos where referencia = 'DIAG-CONC-N') loop
+                     pkg_cobros.prc_crear_cobro_de_recibo(r.id_recibo, 'DIAG'); end loop; commit; end;""")
 cur.execute("""insert into pagos (id_empresa, id_proveedor, fecha_pago, cod_moneda, tipo_cambio, monto, monto_bs,
                    referencia, aplica_igtf, igtf_monto, igtf_bs, estado, creado_por, id_cuenta)
                select 1, (select max(id_proveedor) from proveedores where id_empresa = 1), date '2026-10-12', 'VES', 1,

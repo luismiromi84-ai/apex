@@ -205,6 +205,16 @@ create or replace package body pkg_cobros as
         if p_id_factura is null then
             raise_application_error(-20090, 'No se indico la factura que se esta cobrando.');
         end if;
+        -- V6: el saldo a favor se usa desde la pantalla Cobro (prc_registrar_cobro_multiple)
+        if p_id_forma_pago is not null then
+            declare v_c varchar2(20);
+            begin
+                select max(codigo) into v_c from forma_pago where id_forma_pago = p_id_forma_pago;
+                if v_c = 'SALDO_FAVOR' then
+                    raise_application_error(-20090, 'El saldo a favor se usa desde la pantalla Cobro.');
+                end if;
+            end;
+        end if;
 
         -- FOR UPDATE: dos cobros simultaneos sobre la misma factura tienen que
         -- hacer cola; si no, los dos leen el mismo saldo y la dejan en negativo.
@@ -521,6 +531,8 @@ create or replace package body pkg_cobros as
         v_cuenta1   number;
         v_ref1      varchar2(60);
         v_vistas    varchar2(4000) := ',';
+        v_favor     number := 0;
+        v_codfp     varchar2(20);
 
         type t_doc is record (id_factura number, mon varchar2(3), tasa number, monto number, mon_bs number,
                               ret_iva number, comp_iva varchar2(20), ret_islr number, id_islr number,
@@ -653,6 +665,26 @@ create or replace package body pkg_cobros as
             k := f.count + 1;
             f(k).id_forma := x.id_forma_pago;
             f(k).mon := upper(trim(nvl(x.moneda, 'VES')));
+            -- V6 (2026-12-01): «saldo a favor del cliente» paga con lo que le sobro en cobros anteriores.
+            -- No entra dinero: va en Bs, sin IGTF y sin caja o banco.
+            v_codfp := null;
+            if x.id_forma_pago is not null then
+                select max(codigo) into v_codfp from forma_pago where id_forma_pago = x.id_forma_pago;
+            end if;
+            if v_codfp = 'SALDO_FAVOR' then
+                f(k).mon := 'VES';
+                f(k).tasa := 1;
+                f(k).monto := round(x.monto, 2);
+                f(k).mon_bs := f(k).monto;
+                f(k).aplica := 'N';
+                f(k).igtf := 0;
+                f(k).igtf_bs := 0;
+                f(k).id_cuenta := null;
+                f(k).ref := x.referencia;
+                v_favor := v_favor + f(k).mon_bs;
+                v_formas_bs := v_formas_bs + f(k).mon_bs;
+                continue;
+            end if;
             f(k).tasa := case when f(k).mon in ('VES', 'BS') then 1
                               else nvl(nullif(x.tasa, 0), tasa_doc(f(k).mon, v_fecha)) end;
             if f(k).mon not in ('VES', 'BS') and f(k).tasa = 1 then
@@ -681,6 +713,11 @@ create or replace package body pkg_cobros as
             f(k).ref := x.referencia;
             v_formas_bs := v_formas_bs + f(k).mon_bs;
         end loop;
+
+        if v_favor > 0 and v_favor > fn_saldo_favor_cliente(p_id_cliente) + 0.01 then
+            raise_application_error(-20098, 'El cliente solo tiene '
+                || to_char(fn_saldo_favor_cliente(p_id_cliente), 'FM999G999G999G990D00') || ' Bs de saldo a favor.');
+        end if;
 
         -- ---------------------------------------------------------- cuadre
         if v_formas_bs + v_ret_bs < v_docs_bs - 0.01 then
@@ -746,6 +783,15 @@ create or replace package body pkg_cobros as
         if v_estado = 'ANULADO' then
             raise_application_error(-20095, 'Ese cobro ya esta anulado.');
         end if;
+        -- V6: si dejo saldo a favor y ese saldo ya se uso en otro cobro, no se puede anular primero este
+        declare v_fav number; v_cli number;
+        begin
+            select saldo_favor_bs, id_cliente into v_fav, v_cli from cobros where id_cobro = p_id_cobro;
+            if v_fav > 0 and fn_saldo_favor_cliente(v_cli) < v_fav - 0.01 then
+                raise_application_error(-20095, 'El saldo a favor de este cobro ya se uso en otro cobro: '
+                    || 'anula primero el cobro que lo uso.');
+            end if;
+        end;
         -- Solo bloquea una conciliacion bancaria CERRADA: anularlo descuadraria un periodo que ya
         -- cuadro con el banco. La marca simple de «conciliado» o una conciliacion abierta no impiden.
         select count(*) into v_n from cobros_formas f join conciliaciones c on c.id_conciliacion = f.id_conciliacion

@@ -1,0 +1,5 @@
+2026-12-01 libro sin estado + ARC en pestana
+import f100: 127 sentencias OK
+suite --grupo post: 4 de 4
+suite sin navegador: 101/103 -> L13 y B4 corregidos, ambos FALLAS=0
+navegador: islr_xml_arc 0, revision_pantallas 0 (1 omitido), igtf_pago_volver 0, toma_conciliacion 0, libro_excel 0, txt_retenciones_iva 0

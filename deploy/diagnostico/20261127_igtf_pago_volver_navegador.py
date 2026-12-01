@@ -84,16 +84,18 @@ try:
     ses = aud.entrar(nav)
 
     if FAC:
-        # la 25 es un dialogo: se abre como lo hace el usuario, con «Registrar cobro» en Recibos (24)
-        nav.js('window.location.href="%s/f?p=100:24:%s"' % (aud.BASE, ses))
-        nav.esperar('document.readyState === "complete" && !!window.apex', 60)
+        # la 25 es un dialogo: se abre como lo hace el usuario. Desde el 2026-12-01 «Registrar cobro» abre la
+        # pantalla Cobro (59); la 25 se abre con «Cobrar» en la fila de la factura, en Facturacion (8).
+        nav.js('window.location.href="%s/f?p=100:8:%s"' % (aud.BASE, ses))
+        nav.esperar('document.readyState === "complete" && document.querySelectorAll("td a").length > 0', 60)
         time.sleep(2)
-        nav.js('[...document.querySelectorAll("button")].find(function(b){return /Registrar cobro/.test(b.innerText);}).click()')
+        nav.js('''(function(){var a=[...document.querySelectorAll("td a")].find(function(x){
+                return new RegExp("p25_id_factura=%d(\\\\D|$)","i").test(decodeURIComponent(x.getAttribute("href")||""));});
+            if(a){a.click();}})()''' % FAC[0])
         nav.esperar('(function(){var f=document.querySelector(".ui-dialog iframe"); return f && f.contentWindow '
                     '&& f.contentWindow.apex && f.contentDocument.getElementById("P25_ID_FACTURA");})()', 60)
-        time.sleep(3)
+        time.sleep(4)
         W = 'document.querySelector(".ui-dialog iframe").contentWindow.'
-        nav.js(W + 'apex.item("P25_ID_FACTURA").setValue("%d");' % FAC[0])
         time.sleep(5)
         nav.js(W + 'apex.item("P25_COD_MONEDA").setValue("USD");')
         time.sleep(5)
@@ -114,6 +116,12 @@ try:
     if PAGO:
         # se entra por la lista de pagos (36): una URL con argumentos sin checksum la rechaza la proteccion C
         nav.js('window.location.href="%s/f?p=100:36:%s"' % (aud.BASE, ses))
+        nav.esperar('document.readyState === "complete" && !!window.apex && !!apex.item("P36_DESDE")', 60)
+        time.sleep(2)
+        # 2026-12-01: la lista arranca en el mes en curso; se amplia el rango para que salga el pago elegido
+        nav.js('(function(){apex.item("P36_DESDE").setValue("01/01/2020"); apex.item("P36_HASTA").setValue("");'
+               'apex.submit({showProcessing:true});})()')
+        time.sleep(4)
         nav.esperar('document.readyState === "complete" && document.querySelectorAll("td a").length > 0', 60)
         time.sleep(2)
         nav.js('''(function(){var a=[...document.querySelectorAll("td a")].find(function(x){

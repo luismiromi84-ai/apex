@@ -633,9 +633,16 @@ create or replace package body pkg_contabilidad as
             savepoint sp_doc;
             begin
                 v_dif := 0;
-                for fm in (select * from cobros_formas where id_cobro = c.id_cobro and estado = 'ACTIVO') loop
-                    l_add(fondo(fm.id_cuenta), nvl(fm.monto_bs, 0) + nvl(fm.igtf_bs, 0), 'D', 'Cobro ' || c.numero,
-                          fm.cod_moneda, nvl(fm.monto, 0) + nvl(fm.igtf_monto, 0), fm.tipo_cambio);
+                for fm in (select f.*, (select codigo from forma_pago p where p.id_forma_pago = f.id_forma_pago) codfp
+                             from cobros_formas f where f.id_cobro = c.id_cobro and f.estado = 'ACTIVO') loop
+                    if fm.codfp = 'SALDO_FAVOR' then
+                        -- V6: se paga con el anticipo del cliente, no entra dinero
+                        l_add(fn_cuenta(E, 'ANTICIPO_CLIENTES'), fm.monto_bs, 'D', 'Uso del saldo a favor, cobro ' || c.numero,
+                              null, null, null, 'C', c.id_cliente);
+                    else
+                        l_add(fondo(fm.id_cuenta), nvl(fm.monto_bs, 0) + nvl(fm.igtf_bs, 0), 'D', 'Cobro ' || c.numero,
+                              fm.cod_moneda, nvl(fm.monto, 0) + nvl(fm.igtf_monto, 0), fm.tipo_cambio);
+                    end if;
                     if nvl(fm.igtf_bs, 0) <> 0 then
                         l_add(fn_cuenta(E, case v_spe when 'S' then 'IGTF_POR_ENTERAR' else 'IGTF_PERCIBIDO' end),
                               fm.igtf_bs, 'H', 'IGTF del cobro ' || c.numero);
