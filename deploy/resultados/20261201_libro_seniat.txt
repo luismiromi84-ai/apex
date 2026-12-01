@@ -1,0 +1,7 @@
+2026-12-01 libro de compras y libro de ventas con el formato del SENIAT
+migracion 20261201_libro_seniat.sql: 7 sentencias OK, 0 objetos invalidos
+conciliacion vistas vs libro anterior: 22 documentos, 21 iguales; 1 (F-1042) difiere 5,89 Bs por el redondeo
+  del IVA en divisa x tasa -> se adopta IVA Bs = total_bs - subtotal_bs (base x alicuota); despues, 0 diferencias
+import f100: 127 sentencias OK; suite --grupo post: 4 de 4
+suite sin navegador: 103 de 103
+navegador: libro_excel 0, revision_pantallas 0 (R2, R2b; 1 omitido), islr_xml_arc 0, txt_retenciones_iva 0

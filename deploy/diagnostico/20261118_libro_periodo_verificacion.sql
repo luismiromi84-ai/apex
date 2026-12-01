@@ -56,12 +56,15 @@ begin
     select count(*) into v_n
       from apex_260100.apex_application_page_regions
      where application_id = 100
-       and region_id in (43000000000000710, 43000000000000740,
+       -- 2026-12-01: ventas (710) y compras (2611) de Venezuela separados; el resumen (730) pasa el
+       -- periodo a fn_libro_seniat, que filtra con fn_periodo_desde / fn_periodo_hasta.
+       and region_id in (43000000000000710, 43000000000002611, 43000000000000740,
                          43000000000000730, 43000000000000760)
-       and instr(upper(region_source), 'FN_PERIODO_DESDE') > 0
+       and (instr(upper(region_source), 'FN_PERIODO_DESDE') > 0
+            or instr(upper(region_source), 'FN_LIBRO_SENIAT') > 0)
        and instr(upper(region_source), ':P18_PERIODO') > 0;
-    if v_n <> 4 then
-        falla('F2', 'solo ' || v_n || ' de 4 regiones del libro filtran por el periodo');
+    if v_n <> 5 then
+        falla('F2', 'solo ' || v_n || ' de 5 regiones del libro filtran por el periodo');
     end if;
 
     -- F3: el item

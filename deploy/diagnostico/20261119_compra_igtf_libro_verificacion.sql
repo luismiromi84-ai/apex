@@ -9,15 +9,17 @@
 -- ese 3 % no aparecia por ningun lado. Estas comprobaciones son las que tienen que
 -- pasar:
 --
---   L1  la region libro-ve calcula el IGTF de cabecera (SPE + forma de pago + divisas)
---   L2  el informe tiene la columna IGTF_COMPRA con su rotulo y su mascara
---   L3  compra en divisas de una empresa SPE con forma de pago que lo genera:
---       3 % del total del documento, en bolivares, y sumado al Total Bs
+-- 2026-12-01: el libro de compras de Venezuela tiene el formato del SENIAT (V_LIBRO_COMPRAS): el IGTF
+-- va en su columna «IGTF pagado» y NO entra en el «Total compras incluye IVA».
+--
+--   L1  V_LIBRO_COMPRAS usa el IGTF congelado de la compra (COMPRAS.IGTF_BS), sin calcularlo en vivo
+--   L2  el informe de compras tiene la columna IGTF_PAGADO con su rotulo y su mascara
+--   L3  compra en divisas con IGTF congelado: el libro lo muestra en Bs y el total con IVA no lo suma
 --   L4  la misma compra en bolivares no causa IGTF
 --   L5  la misma compra con la empresa NO SPE no causa IGTF
 --   L6  la misma compra con una forma de pago que no lo genera no causa IGTF
---   L7  el Total Bs del periodo (region de totales) lo incluye
---   L8  el Excel fiscal (fn_libro_excel) rotula el IGTF y no arrastra las columnas "Ver"
+--   L7  el resumen del libro de compras suma el IGTF pagado del periodo
+--   L8  el Excel fiscal (fn_libro_excel) rotula el IGTF pagado y no arrastra las columnas "Ver"
 --   L9  el resumen de la compra (pagina 28) y el libro dicen lo mismo
 --
 --   python deploy/conexion/importar_export.py deploy/diagnostico/20261119_compra_igtf_libro_verificacion.sql
@@ -55,27 +57,12 @@ declare
         v_lista  := v_lista || ' | ' || p_caso || ': ' || substrb(p_detalle, 1, 150);
     end;
 
-    function consulta_libro return clob is
-        v clob;
-    begin
-        select region_source into v
-          from apex_260100.apex_application_page_regions
-         where application_id = 100 and page_id = 18 and region_static_id = 'libro-ve';
-        v := replace(v, ':F_EMPRESA_ACTIVA', '1');
-        v := replace(v, ':P18_ID_EMPRESA', 'null');
-        v := replace(v, ':P18_LIBRO', '''TODOS''');
-        v := replace(v, ':P18_MES', to_char(extract(month from sysdate)));
-        v := replace(v, ':P18_ANIO', to_char(extract(year from sysdate)));
-        v := replace(v, ':P18_PERIODO', '''MES''');
-        return v;
-    end;
-
-    -- el IGTF de cabecera que muestra el libro para una compra
+    -- el IGTF pagado y el total con IVA que muestra el libro de compras para una compra
     function igtf_del_libro(p_folio varchar2) return number is
         v number;
     begin
-        execute immediate 'select nvl(igtf_compra, 0) from (' || consulta_libro()
-            || ') where folio = ''' || p_folio || '''' into v;
+        select nvl(igtf_pagado, 0) into v from v_libro_compras
+         where id_empresa = 1 and folio = p_folio;
         return v;
     exception
         when others then return -999;
@@ -84,36 +71,33 @@ declare
     function total_del_libro(p_folio varchar2) return number is
         v number;
     begin
-        execute immediate 'select nvl(total_bs, 0) from (' || consulta_libro()
-            || ') where folio = ''' || p_folio || '''' into v;
+        select nvl(total_con_iva, 0) into v from v_libro_compras
+         where id_empresa = 1 and folio = p_folio;
         return v;
     exception
         when others then return -999;
     end;
 begin
-    -- L1: la region usa el IGTF de cabecera CONGELADO en la compra (2026-11-22):
-    -- ya no lo calcula con ES_SPE/genera_igtf/alicuota de hoy.
-    select region_source into v_src
-      from apex_260100.apex_application_page_regions
-     where application_id = 100 and page_id = 18 and region_static_id = 'libro-ve';
-    if instr(upper(v_src), 'IGTF_COMPRA') = 0
-       or instr(v_src, 'co.igtf_bs') = 0 then
-        falla('L1', 'libro-ve no usa COMPRAS.IGTF_BS para el IGTF de cabecera');
+    -- L1: el libro usa el IGTF de cabecera CONGELADO en la compra (2026-11-22): no lo calcula con
+    -- ES_SPE / genera_igtf / alicuota de hoy. Desde el 2026-12-01 vive en V_LIBRO_COMPRAS.
+    v_src := dbms_metadata.get_ddl('VIEW', 'V_LIBRO_COMPRAS', 'WKSP_SYPEXWS');
+    if instr(upper(v_src), 'IGTF_PAGADO') = 0 or instr(upper(v_src), 'CO.IGTF_BS') = 0 then
+        falla('L1', 'V_LIBRO_COMPRAS no usa COMPRAS.IGTF_BS para el IGTF de cabecera');
     end if;
     if instr(upper(v_src), 'GENERA_IGTF') > 0 or instr(upper(v_src), 'ALICUOTA_IGTF') > 0 then
-        falla('L1', 'libro-ve sigue calculando el IGTF en vivo');
+        falla('L1', 'V_LIBRO_COMPRAS sigue calculando el IGTF en vivo');
     end if;
 
-    -- L2: la columna del informe
+    -- L2: la columna del informe de compras
     select count(*) into v_n
       from apex_260100.apex_application_page_ir_col
      where application_id = 100 and page_id = 18
-       and region_name = 'Libro de Venezuela'
-       and column_alias = 'IGTF_COMPRA'
-       and lower(report_label) like '%igtf%compra%'
+       and region_name = 'Libro de compras'
+       and column_alias = 'IGTF_PAGADO'
+       and lower(report_label) like '%igtf%'
        and format_mask is not null;
     if v_n <> 1 then
-        falla('L2', 'el informe no tiene la columna IGTF_COMPRA con rotulo y mascara');
+        falla('L2', 'el informe de compras no tiene la columna IGTF_PAGADO con rotulo y mascara');
     end if;
 
     -- De aqui en adelante se crea una compra de prueba y se revierte
@@ -165,21 +149,15 @@ begin
     if abs(v_igtf - v_igtf_esp) > 0.01 then
         falla('L3', 'el libro muestra ' || v_igtf || ' en vez de la foto ' || v_igtf_esp);
     end if;
-    -- y el Total Bs del documento lo incluye
-    begin
-        execute immediate 'select abs(total_bs - (nvl(base16,0)+nvl(iva16,0)+nvl(exento,0)'
-            || '+nvl(base_igtf,0)+nvl(igtf,0)+nvl(otras_base,0)+nvl(otras_iva,0)'
-            || '+nvl(igtf_compra,0))) from (' || consulta_libro()
-            || ') where folio = ''LIBROIGTF-1''' into v_cuadre;
-        if v_cuadre > 0.01 then
-            falla('L3', 'el Total Bs no cuadra con sus componentes (dif ' || v_cuadre || ')');
-        end if;
-    exception
-        when others then
-            falla('L3', 'no se pudo comprobar el cuadre del Total Bs: ' || substrb(sqlerrm, 1, 100));
-    end;
-    if abs(v_tot - (104400 + v_igtf_esp)) > 0.01 then
-        falla('L3', 'Total Bs del documento = ' || v_tot || ' sin el IGTF');
+    -- y el total con IVA del SENIAT NO lo incluye (base + IVA de la compra, 104.400 Bs), y cuadra
+    select count(*) into v_n from v_libro_compras
+     where id_empresa = 1 and folio = 'LIBROIGTF-1'
+       and abs(total_con_iva - (sin_credito + base_imponible + iva)) <= 0.01;
+    if v_n <> 1 then
+        falla('L3', 'el total con IVA no cuadra con sin credito + base + IVA');
+    end if;
+    if abs(v_tot - 104400) > 0.01 then
+        falla('L3', 'Total con IVA del documento = ' || v_tot || ' (esperado 104400, sin el IGTF)');
     end if;
 
     -- L5: la foto NO depende de la configuracion de hoy: al apagar ES_SPE sigue
@@ -204,36 +182,26 @@ begin
     end if;
     update compras set id_forma_pago = v_forma where id_compra = v_id;
 
-    -- L7: los totales del mes lo incluyen
+    -- L7: el resumen del libro de compras (al pie, el mismo de la pantalla) suma el IGTF pagado
     begin
-        select region_source into v_sql
-          from apex_260100.apex_application_page_regions
-         where application_id = 100 and page_id = 18 and region_static_id = 'libro-ve-totales';
-        v_sql := replace(v_sql, ':F_EMPRESA_ACTIVA', '1');
-        v_sql := replace(v_sql, ':P18_ID_EMPRESA', 'null');
-        v_sql := replace(v_sql, ':P18_LIBRO', '''TODOS''');
-        v_sql := replace(v_sql, ':P18_MES', to_char(extract(month from sysdate)));
-        v_sql := replace(v_sql, ':P18_ANIO', to_char(extract(year from sysdate)));
-        v_sql := replace(v_sql, ':P18_PERIODO', '''MES''');
-        v_sql := replace(v_sql, 'return ', ':v_out := ');
-        execute immediate to_clob(v_sql) using out v_html;
-        -- El bloque de totales suma el mes entero: con otros documentos abiertos
-        -- el IGTF del periodo no es el de esta compra sola, asi que se compara
-        -- contra lo que suman las FILAS del libro (que incluyen la de prueba).
-        execute immediate 'select round(sum(nvl(igtf_compra, 0)), 2) from (' || consulta_libro() || ')'
-            into v_sum;
-        execute immediate 'select round(sum(nvl(igtf_compra, 0)), 2) from (' || consulta_libro()
-            || ') where folio <> ''LIBROIGTF-1''' into v_sin;
-        if instr(upper(v_html), 'IGTF') = 0 then
-            falla('L7', 'los totales del mes no muestran el IGTF de compras');
-        elsif instr(v_html, to_char(v_sum, 'FM999G999G999G990D00')) = 0 then
-            falla('L7', 'los totales del mes no son la suma de las filas del libro (' || v_sum || ')');
+        v_html := fn_libro_seniat('COMPRAS', extract(month from sysdate), extract(year from sysdate), 1,
+                                  'MES', 'S', 'RESUMEN');
+        select round(nvl(sum(igtf_pagado), 0), 2) into v_sum from v_libro_compras
+         where id_empresa = 1 and fecha_emision >= trunc(sysdate, 'MM')
+           and fecha_emision < add_months(trunc(sysdate, 'MM'), 1);
+        select round(nvl(sum(igtf_pagado), 0), 2) into v_sin from v_libro_compras
+         where id_empresa = 1 and fecha_emision >= trunc(sysdate, 'MM')
+           and fecha_emision < add_months(trunc(sysdate, 'MM'), 1) and folio <> 'LIBROIGTF-1';
+        if instr(v_html, 'IGTF pagado') = 0 then
+            falla('L7', 'el resumen no muestra el IGTF pagado');
+        elsif instr(v_html, to_char(v_sum, 'FM999G999G999G999G990D00', 'NLS_NUMERIC_CHARACTERS='',.''')) = 0 then
+            falla('L7', 'el resumen no suma el IGTF de las filas del libro (' || v_sum || ')');
         elsif abs(v_sum - v_sin) < 0.005 then
-            falla('L7', 'la compra de prueba no aporta IGTF a los totales del mes');
+            falla('L7', 'la compra de prueba no aporta IGTF al resumen');
         end if;
     exception
         when others then
-            falla('L7', 'no se pudo ejecutar la region de totales: ' || substrb(sqlerrm, 1, 120));
+            falla('L7', 'no se pudo generar el resumen: ' || substrb(sqlerrm, 1, 120));
     end;
 
     -- L8: el Excel fiscal
@@ -245,8 +213,8 @@ begin
         if instr(upper(v_html), 'VER_COMPRA') > 0 then
             falla('L8', 'el Excel fiscal saca la columna del enlace Ver compra');
         end if;
-        if instr(upper(v_html), 'IGTF COMPRA') = 0 then
-            falla('L8', 'el Excel fiscal no rotula la columna del IGTF de compras');
+        if instr(v_html, 'IGTF pagado') = 0 then
+            falla('L8', 'el Excel fiscal no rotula la columna del IGTF pagado');
         end if;
         if instr(v_html, to_char(v_igtf_esp,
                                  'FM999999999999999990.00',

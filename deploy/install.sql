@@ -129,6 +129,7 @@ prompt    prc_auth_registrar va antes porque fn_autenticar_usuario lo llama.
 -- Excel fiscal del libro de compras y ventas (lo usa el proceso de la pagina 26).
 @@../funciones/fn_periodo_desde.sql
 @@../funciones/fn_periodo_hasta.sql
+@@../funciones/fn_libro_seniat.sql
 @@../funciones/fn_libro_excel.sql  
 @@../funciones/fn_rif_seniat.sql
 @@../funciones/fn_txt_retenciones_iva.sql
@@ -152,6 +153,8 @@ prompt    prc_auth_registrar va antes porque fn_autenticar_usuario lo llama.
 -- Vistas (dependen de tablas y del paquete de gasto real, pero no del body).
 @@../vistas/v_presupuesto_real.sql
 @@../vistas/v_empresas_usuario.sql
+@@../vistas/v_libro_ventas.sql
+@@../vistas/v_libro_compras.sql
 
 prompt ============================================================
 prompt 4/8 Especificaciones de packages

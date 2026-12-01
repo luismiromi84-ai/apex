@@ -53,6 +53,13 @@ begin
       from empresas e
      where e.id_empresa = p_id_empresa;
 
+    -- 2026-12-01: Venezuela usa el formato del SENIAT (libros de ventas y de compras separados, con
+    -- contribuyente / no contribuyente y el resumen al pie): lo arma fn_libro_seniat desde las vistas
+    -- V_LIBRO_VENTAS y V_LIBRO_COMPRAS. Lo de abajo queda para Mexico.
+    if v_pais <> 'MX' then
+        return fn_libro_seniat(p_libro, p_mes, p_anio, p_id_empresa, p_periodo, p_imprimir);
+    end if;
+
     if v_pais = 'MX' then
         v_region := 43000000000000740;   -- Libro de Mexico
     else

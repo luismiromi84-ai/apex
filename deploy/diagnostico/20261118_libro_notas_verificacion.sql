@@ -2,7 +2,7 @@
 -- 20261118_libro_notas_verificacion.sql
 --
 -- Libro de compras y ventas (18) y notas de crÃ©dito (revisiÃ³n del 2026-11-18):
---   V1  los Â«Totales del mesÂ» suman exactamente lo que suman las filas del libro
+--   V1  el resumen del libro (por alicuota) suma lo mismo que las filas (2026-12-01)
 --       (mismos filtros: empresa activa, libro y mes/aÃ±o)
 --   V2  una nota de crÃ©dito que cubre el total deja la factura en PAGADA
 --   V3  al anular esa nota, la factura vuelve a TIMBRADA
@@ -31,81 +31,24 @@ end;
 create table tmp_libnot_fallas (caso varchar2(300))
 /
 
--- V1: los totales del mes suman lo mismo que las filas del libro
-declare
-    v_libro clob;
-    v_mes   varchar2(2);
-    v_anio  varchar2(4);
-    v_emp   number;
-    v_suma  number;
-    v_totbs number;
-    v_err   varchar2(200);
-begin
-    begin
-        select min(id_empresa) into v_emp from facturas;
-    exception when others then v_emp := null;
-    end;
-    if v_emp is null then
-        insert into tmp_libnot_fallas values ('V1: no hay facturas para medir');
-        return;
-    end if;
-
-    select to_char(min(fecha_emision), 'MM'), to_char(min(fecha_emision), 'YYYY')
-      into v_mes, v_anio from facturas where id_empresa = v_emp;
-
-    select region_source into v_libro
-      from apex_application_page_regions
-     where application_id = 100 and page_id = 18 and region_id = 43000000000000710;
-
-    begin
-        -- suma de la columna TOTAL_BS de las filas que pinta el libro
-        v_libro := replace(v_libro, ':F_EMPRESA_ACTIVA', to_char(v_emp));
-        v_libro := replace(v_libro, ':P18_ID_EMPRESA', 'null');
-        v_libro := replace(v_libro, ':P18_LIBRO', '''TODOS''');
-        v_libro := replace(v_libro, ':P18_MES', v_mes);
-        v_libro := replace(v_libro, ':P18_ANIO', v_anio);
-        -- el filtro de periodo (quincenas) se agrego el 2026-11-18
-        v_libro := replace(v_libro, ':P18_PERIODO', '''MES''');
-        v_libro := replace(v_libro, ':APP_USER', '''ADMIN''');
-        execute immediate 'select round(sum(total_bs), 2) from (' || to_char(v_libro) || ')' into v_suma;
-
-        -- Lo que suma el bloque de Â«Totales del mesÂ»: ventas y compras por
-        -- cabecera a la tasa del documento, mas el IGTF de cabecera de las
-        -- compras que lo causan (2026-11-19).
-        execute immediate '
-            select round(nvl(sum(sg * tot), 0), 2) from (
-              select case when f.estado = ''ANULADA'' then 0 else 1 end
-                       * case when f.tipo_documento = ''NC'' then -1 else 1 end as sg,
-                     nvl(f.monto_total,0) * nvl(f.tipo_cambio,1) as tot
-                from facturas f
-               where f.id_empresa = ' || v_emp || '
-                 and f.fecha_emision >= to_date(''01/' || v_mes || '/' || v_anio || ''',''DD/MM/YYYY'')
-                 and f.fecha_emision <  add_months(to_date(''01/' || v_mes || '/' || v_anio || ''',''DD/MM/YYYY''), 1)
-              union all
-              select case when co.estado = ''ANULADA'' then 0 else 1 end
-                       * case when co.tipo_documento = ''NC'' then -1 else 1 end,
-                     nvl(co.monto_total,0) * nvl(co.tipo_cambio,1)
-                       -- La foto congelada en la compra, como la pantalla (2026-11-22).
-                       + nvl(co.igtf_bs, 0) as tot
-                from compras co
-                join empresas e on e.id_empresa = co.id_empresa
-                left join forma_pago fp on fp.id_forma_pago = co.id_forma_pago
-               where co.id_empresa = ' || v_emp || '
-                 and co.fecha_emision >= to_date(''01/' || v_mes || '/' || v_anio || ''',''DD/MM/YYYY'')
-                 and co.fecha_emision <  add_months(to_date(''01/' || v_mes || '/' || v_anio || ''',''DD/MM/YYYY''), 1)
-            )' into v_totbs;
-
-        if abs(nvl(v_suma, 0) - nvl(v_totbs, 0)) > 0.05 then
-            insert into tmp_libnot_fallas
-            values ('V1: las filas del libro suman ' || v_suma || ' y los totales ' || v_totbs);
-        end if;
-    exception
-        when others then
-            v_err := substr(sqlerrm, 1, 150);
-            insert into tmp_libnot_fallas values ('V1: ' || v_err);
-    end;
-    commit;
-end;
+-- V1: el resumen del libro (no gravadas + bases e IVA por alicuota) suma lo mismo que las filas.
+-- 2026-12-01: con el formato del SENIAT el resumen al pie sale de las mismas vistas que las filas
+-- (V_LIBRO_VENTAS / V_LIBRO_COMPRAS); se mide por empresa y mes que cada libro cuadre con su resumen.
+insert into tmp_libnot_fallas
+select substrb('V1: ' || libro || ' ' || id_empresa || ' ' || mes || ': filas ' || filas
+               || ' y resumen ' || resumen, 1, 300)
+  from (select 'ventas' libro, id_empresa, to_char(fecha_emision, 'YYYY-MM') mes,
+               sum(total_con_iva) filas,
+               sum(no_gravadas + base_general + base_reducida + base_adicional
+                   + iva_general + iva_reducida + iva_adicional) resumen
+          from v_libro_ventas group by id_empresa, to_char(fecha_emision, 'YYYY-MM')
+        union all
+        select 'compras', id_empresa, to_char(fecha_emision, 'YYYY-MM'),
+               sum(total_con_iva),
+               sum(sin_credito + base_general + base_reducida + base_adicional
+                   + iva_general + iva_reducida + iva_adicional)
+          from v_libro_compras group by id_empresa, to_char(fecha_emision, 'YYYY-MM'))
+ where abs(filas - resumen) > 0.05;
 /
 
 -- V2 y V3: la nota de crÃ©dito mueve el estado de la factura

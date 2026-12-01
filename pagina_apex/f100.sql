@@ -29238,6 +29238,17 @@ wwv_flow_imp_page.create_page(
 '}',
 '#R43000000000000711 th, #R43000000000000711 td { text-align: center; }',
 '#R43000000000000711 td.num { text-align: right; }',
+'/* Libros del SENIAT: el RIF, los folios y las cifras no se parten (la tabla se desplaza). */',
+'#R43000000000000710 td, #R43000000000002611 td { white-space: nowrap; }',
+'/* Resumen del SENIAT al pie del libro (2026-12-01): tablas de fn_libro_seniat. */',
+'#R43000000000000730 table.res { border-collapse: collapse; margin: 0 0 14px 0; font-size: 0.85rem; }',
+'#R43000000000000730 table.res th { background: #eaf3fb; color: #0b4f7c; padding: 6px 10px; text-align: right; }',
+'#R43000000000000730 table.res td { padding: 5px 10px; border-bottom: 1px solid #eef2f5; text-align: right;',
+'    font-variant-numeric: tabular-nums; white-space: nowrap; }',
+'#R43000000000000730 table.res th:first-child, #R43000000000000730 table.res td:first-child { text-align: left; min-width: 340px; }',
+'#R43000000000000730 table.res tr.tot td { font-weight: 700; border-top: 2px solid #94a3b8; }',
+'#R43000000000000730 p.aviso { background: #fef3c7; color: #92400e; border-left: 4px solid #d97706;',
+'    border-radius: 6px; padding: 8px 12px; margin: 0 0 12px 0; }',
 '/* Insignias de estado (mismas de la lista de facturas) */',
 '.status-badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.8rem; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }',
 '.status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }',
@@ -29355,7 +29366,7 @@ wwv_flow_imp_page.create_page_item(
 ,p_item_plug_id=>wwv_flow_imp.id(43000000000000700)
 ,p_prompt=>'Libro'
 ,p_display_as=>'NATIVE_SELECT_LIST'
-,p_lov=>'STATIC2:Todas;TODOS,Ventas;VENTAS,Compras;COMPRAS'
+,p_lov=>'STATIC2:Ventas y compras;TODOS,Libro de ventas;VENTAS,Libro de compras;COMPRAS'
 ,p_lov_display_null=>'NO'
 ,p_cSize=>20
 ,p_colspan=>2
@@ -29470,118 +29481,51 @@ wwv_flow_imp_page.create_page_da_action(
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000000710)
-,p_plug_name=>'Libro de Venezuela'
+,p_plug_name=>'Libro de ventas'
 ,p_static_id=>'libro-ve'
 ,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
 ,p_plug_template=>4073835273271169698
 ,p_plug_display_sequence=>20
 ,p_plug_display_condition_type=>'EXPRESSION'
-,p_plug_display_when_condition=>'(select e.cod_pais from empresas e where e.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA)) = ''VE'''
+,p_plug_display_when_condition=>'(select e.cod_pais from empresas e where e.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA)) = ''VE'' and nvl(:P18_LIBRO, ''TODOS'') in (''TODOS'', ''VENTAS'')'
 ,p_plug_display_when_cond2=>'SQL'
 ,p_plug_item_display_point=>'ABOVE'
 ,p_query_type=>'SQL'
 ,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
- 'with base as (',
- '    select ''Ventas'' as libro, f.id_factura as id_doc, f.fecha_emision, f.tipo_documento,',
- '           f.folio_factura as folio, f.nro_control, f.cod_moneda, f.tipo_cambio,',
- '           f.monto_total,',
-'           fn_estado_factura(f.estado, (select e.cod_pais from empresas e where e.id_empresa = f.id_empresa), f.tipo_documento) as estado,',
-'           f.id_empresa,',
- '           nvl(f.retencion_iva_bs, 0) as retencion_bs,',
- '           nvl(f.nro_comprobante_retencion, ''-'') as comprobante,',
- '           c.rif, c.razon_social,',
- '           (select o.folio_factura from facturas o where o.id_factura = f.id_factura_origen) as afectada,',
- '           d.porcentaje_impuesto, d.subtotal_bs, d.monto_impuesto, d.total_bs,',
- '           nvl(d.tasa_cambio_aplicada, f.tipo_cambio) as tasa_linea,',
- '           case when exists (select 1 from impuestos i where i.id_impuesto = d.id_impuesto',
- '                              and i.cod_impuesto = ''IGTF'') then ''S'' else ''N'' end as es_igtf,',
- '           0 as igtf_cab,',
- '           case when f.estado = ''ANULADA'' then 0 else 1 end',
- '             * case when f.tipo_documento = ''NC'' then -1 else 1 end as sg',
- '      from facturas f',
- '      join clientes c on c.id_cliente = f.id_cliente',
- '      left join facturas_det d on d.id_factura = f.id_factura',
- '     where f.id_empresa in (select fn_clean_num(:F_EMPRESA_ACTIVA) from dual)',
- '       and (:P18_ID_EMPRESA is null or f.id_empresa = fn_clean_num(:P18_ID_EMPRESA))',
- '       and (:P18_LIBRO = ''TODOS'' or :P18_LIBRO = ''VENTAS'')',
- '       and f.fecha_emision >= fn_periodo_desde(:P18_MES, :P18_ANIO, :P18_PERIODO)',
- '       and f.fecha_emision <  fn_periodo_hasta(:P18_MES, :P18_ANIO, :P18_PERIODO)',
- '    union all',
- '    select ''Compras'', co.id_compra, co.fecha_emision, co.tipo_documento,',
- '           co.folio_factura, co.nro_control, co.cod_moneda, co.tipo_cambio,',
- '           co.monto_total, upper(fn_estado_compra(co.estado)) as estado, co.id_empresa,',
- '           case when co.tipo_documento = ''FAC'' then nvl(co.retencion_iva_bs, 0)',
- '                else round(nvl(nt.iva_bs, 0) * nvl(og.porcentaje_retencion, 0) / 100, 2) end,',
- '           ''-'',',
- '           p.rif, p.razon_social,',
- '           (select oo.folio_factura from compras oo where oo.id_compra = co.id_compra_origen),',
- '           d.porcentaje_impuesto, d.subtotal_bs, d.monto_impuesto, d.total_bs,',
- '           nvl(d.tasa_cambio_aplicada, co.tipo_cambio),',
- '           case when exists (select 1 from impuestos i where i.id_impuesto = d.id_impuesto',
- '                              and i.cod_impuesto = ''IGTF'') then ''S'' else ''N'' end,',
- '           -- El IGTF de la compra es la FOTO congelada al registrarla (en bolivares)',
- '           -- la misma que usan la lista de compras y los pagos (2026-11-22).',
- '           nvl(co.igtf_bs, 0) as igtf_cab,',
- '           case when co.estado = ''ANULADA'' then 0 else 1 end',
- '             * case when co.tipo_documento = ''NC'' then -1 else 1 end',
- '      from compras co',
- '      join proveedores p on p.id_proveedor = co.id_proveedor',
- '      join empresas e on e.id_empresa = co.id_empresa',
- '      left join forma_pago fp on fp.id_forma_pago = co.id_forma_pago',
- '      left join compras og on og.id_compra = co.id_compra_origen',
- '      left join compras_det d on d.id_compra = co.id_compra',
- '      left join (select id_compra, sum(nvl(monto_impuesto, 0) * nvl(tasa_cambio_aplicada, 1)) as iva_bs',
- '                   from compras_det group by id_compra) nt on nt.id_compra = co.id_compra',
- '     where co.id_empresa in (select fn_clean_num(:F_EMPRESA_ACTIVA) from dual)',
- '       and (:P18_ID_EMPRESA is null or co.id_empresa = fn_clean_num(:P18_ID_EMPRESA))',
- '       and (:P18_LIBRO = ''TODOS'' or :P18_LIBRO = ''COMPRAS'')',
- '       and co.fecha_emision >= fn_periodo_desde(:P18_MES, :P18_ANIO, :P18_PERIODO)',
- '       and co.fecha_emision <  fn_periodo_hasta(:P18_MES, :P18_ANIO, :P18_PERIODO)',
- ')',
- 'select case when b.libro = ''Ventas'' then b.id_doc end as ver_id,',
-'       case when b.libro = ''Compras'' then b.id_doc end as ver_compra,',
- '       b.libro,',
- '       b.fecha_emision,',
- '       b.rif,',
- '       b.razon_social,',
- '       case b.tipo_documento when ''FAC'' then ''Factura''',
- '            when ''NC'' then to_char(unistr(''Nota de cr\00E9dito''))',
- '            else to_char(unistr(''Nota de d\00E9bito'')) end as tipo,',
- '       b.folio,',
- '       b.nro_control,',
- '       b.cod_moneda as moneda,',
- '       b.tipo_cambio as tasa,',
- '       round(max(b.sg) * max(b.monto_total), 2) as total_divisa,',
- '       round(max(b.sg) * sum(case when b.porcentaje_impuesto = 16 then b.subtotal_bs else 0 end), 2) as base16,',
- '       round(max(b.sg) * sum(case when b.porcentaje_impuesto = 16 then nvl(b.monto_impuesto,0) * b.tasa_linea else 0 end), 2) as iva16,',
- '       round(max(b.sg) * sum(case when nvl(b.porcentaje_impuesto,0) = 0 then b.subtotal_bs else 0 end), 2) as exento,',
- '       round(max(b.sg) * sum(case when b.es_igtf = ''S'' then b.subtotal_bs else 0 end), 2) as base_igtf,',
- '       round(max(b.sg) * sum(case when b.es_igtf = ''S'' then nvl(b.monto_impuesto,0) * b.tasa_linea else 0 end), 2) as igtf,',
- '       round(max(b.sg) * max(b.igtf_cab), 2) as igtf_compra,',
- '       round(max(b.sg) * sum(case when nvl(b.porcentaje_impuesto,0) not in (0,16) and b.es_igtf = ''N''',
- '                                   then b.subtotal_bs else 0 end), 2) as otras_base,',
- '       round(max(b.sg) * sum(case when nvl(b.porcentaje_impuesto,0) not in (0,16) and b.es_igtf = ''N''',
- '                                   then nvl(b.monto_impuesto,0) * b.tasa_linea else 0 end), 2) as otras_iva,',
- '       round(max(b.sg) * sum(nvl(b.total_bs, nvl(b.subtotal_bs,0) + nvl(b.monto_impuesto,0) * b.tasa_linea)), 2)',
- '         + round(max(b.sg) * max(b.igtf_cab), 2) as total_bs,',
- '       max(b.comprobante) as comprobante,',
- '       round(max(b.sg) * max(b.retencion_bs), 2) as retencion_bs,',
- '       round(max(b.sg) * sum(nvl(b.total_bs, nvl(b.subtotal_bs,0) + nvl(b.monto_impuesto,0) * b.tasa_linea)), 2)',
- '         + round(max(b.sg) * max(b.igtf_cab), 2)',
- '         - round(max(b.sg) * max(b.retencion_bs), 2) as neto,',
- '       -- 2026-12-01: el libro no lleva estado (formato del SENIAT): el tipo de transaccion dice si el',
-'       -- documento es registro (01-reg) o anulacion (03-anu).',
-'       case when upper(max(b.estado)) like ''ANULAD%'' then ''03-anu'' else ''01-reg'' end as transaccion,',
- '       max(b.afectada) as afectada',
- '  from base b',
- ' group by b.libro, b.id_doc, b.fecha_emision, b.rif, b.razon_social, b.tipo_documento,',
- '          b.folio, b.nro_control, b.cod_moneda, b.tipo_cambio',
- ' order by b.fecha_emision, b.folio'))
+'-- 2026-12-01: libro de ventas con el formato del SENIAT. Las reglas (signo de las notas, anuladas',
+'-- en 0, borradores fuera, IGTF aparte) viven en la vista V_LIBRO_VENTAS; el Excel y el PDF',
+'-- (fn_libro_seniat) leen la misma vista y separan contribuyente y no contribuyente en columnas.',
+'select v.id_doc as ver_id,',
+'       v.fecha_emision,',
+'       fn_formato_rif(v.rif) as rif,',
+'       v.razon_social,',
+'       case v.contribuyente when ''S'' then to_char(unistr(''S\00ED'')) else ''No'' end as contribuyente,',
+'       v.nro_control,',
+'       v.comprobante,',
+'       v.nro_factura,',
+'       v.nro_nd,',
+'       v.nro_nc,',
+'       v.transaccion,',
+'       v.afectada,',
+'       v.total_con_iva,',
+'       v.no_gravadas,',
+'       v.base_imponible,',
+'       v.alicuota,',
+'       v.iva,',
+'       v.igtf_percibido,',
+'       v.iva_retenido',
+'  from v_libro_ventas v',
+' where 1 = 1',
+'   and v.id_empresa in (select fn_clean_num(:F_EMPRESA_ACTIVA) from dual)',
+'   and (:P18_ID_EMPRESA is null or v.id_empresa = fn_clean_num(:P18_ID_EMPRESA))',
+'   and v.fecha_emision >= fn_periodo_desde(:P18_MES, :P18_ANIO, :P18_PERIODO)',
+'   and v.fecha_emision <  fn_periodo_hasta(:P18_MES, :P18_ANIO, :P18_PERIODO)',
+' order by v.fecha_emision, v.folio'))
 ,p_plug_source_type=>'NATIVE_IR'
 );
 wwv_flow_imp_page.create_worksheet(
  p_id=>wwv_flow_imp.id(43000000000000711)
-,p_no_data_found_message=>'No hay documentos en el mes seleccionado.'
+,p_no_data_found_message=>unistr('No hay documentos de venta en el per\00EDodo.')
 ,p_pagination_type=>'ROWS_X_TO_Y'
 ,p_pagination_display_pos=>'BOTTOM_RIGHT'
 ,p_report_list_mode=>'TABS'
@@ -29591,7 +29535,7 @@ wwv_flow_imp_page.create_worksheet(
 ,p_owner=>'ADMIN'
 );
 wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000712)
+ p_id=>wwv_flow_imp.id(43000000000002592)
 ,p_db_column_name=>'VER_ID'
 ,p_display_order=>10
 ,p_column_identifier=>'A'
@@ -29603,33 +29547,9 @@ wwv_flow_imp_page.create_worksheet_column(
 ,p_use_as_row_header=>'N'
 );
 wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000001210)
-,p_db_column_name=>'VER_COMPRA'
-,p_display_order=>11
-,p_column_identifier=>'Z'
-,p_column_label=>'Ver compra'
-,p_column_type=>'NUMBER'
-,p_column_link=>'f?p=&APP_ID.:28:&SESSION.::&DEBUG.:28:P28_ID_COMPRA,P28_VOLVER:#VER_COMPRA#,18'
-,p_column_linktext=>'<span aria-hidden="true" class="fa fa-pencil"></span> Ver'
-,p_column_alignment=>'CENTER'
-,p_use_as_row_header=>'N'
-);
-
-wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000713)
-,p_db_column_name=>'LIBRO'
-,p_display_order=>20
-,p_column_identifier=>'B'
-,p_column_label=>'Libro'
-,p_column_type=>'STRING'
-,p_column_alignment=>'CENTER'
-,p_use_as_row_header=>'N'
-,p_available_clientside=>'N'
-);
-wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000714)
+ p_id=>wwv_flow_imp.id(43000000000002593)
 ,p_db_column_name=>'FECHA_EMISION'
-,p_display_order=>30
+,p_display_order=>20
 ,p_column_identifier=>'C'
 ,p_column_label=>'Fecha'
 ,p_column_type=>'DATE'
@@ -29638,9 +29558,9 @@ wwv_flow_imp_page.create_worksheet_column(
 ,p_available_clientside=>'N'
 );
 wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000715)
+ p_id=>wwv_flow_imp.id(43000000000002594)
 ,p_db_column_name=>'RIF'
-,p_display_order=>40
+,p_display_order=>30
 ,p_column_identifier=>'D'
 ,p_column_label=>'RIF'
 ,p_column_type=>'STRING'
@@ -29649,231 +29569,86 @@ wwv_flow_imp_page.create_worksheet_column(
 ,p_available_clientside=>'N'
 );
 wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000716)
+ p_id=>wwv_flow_imp.id(43000000000002595)
 ,p_db_column_name=>'RAZON_SOCIAL'
-,p_display_order=>50
+,p_display_order=>40
 ,p_column_identifier=>'E'
-,p_column_label=>unistr('Raz\00F3n social')
+,p_column_label=>unistr('Nombre o raz\00F3n social')
 ,p_column_type=>'STRING'
 ,p_column_alignment=>'LEFT'
 ,p_use_as_row_header=>'N'
 ,p_available_clientside=>'N'
 );
 wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000717)
-,p_db_column_name=>'TIPO'
-,p_display_order=>60
+ p_id=>wwv_flow_imp.id(43000000000002596)
+,p_db_column_name=>'CONTRIBUYENTE'
+,p_display_order=>50
 ,p_column_identifier=>'F'
-,p_column_label=>'Tipo'
+,p_column_label=>'Contribuyente'
 ,p_column_type=>'STRING'
 ,p_column_alignment=>'CENTER'
 ,p_use_as_row_header=>'N'
 ,p_available_clientside=>'N'
 );
 wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000718)
-,p_db_column_name=>'FOLIO'
-,p_display_order=>70
-,p_column_identifier=>'G'
-,p_column_label=>'N Factura'
-,p_column_type=>'STRING'
-,p_column_alignment=>'CENTER'
-,p_use_as_row_header=>'N'
-,p_available_clientside=>'N'
-);
-wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000719)
+ p_id=>wwv_flow_imp.id(43000000000002597)
 ,p_db_column_name=>'NRO_CONTROL'
-,p_display_order=>80
-,p_column_identifier=>'H'
-,p_column_label=>'N Control'
+,p_display_order=>60
+,p_column_identifier=>'G'
+,p_column_label=>unistr('N\00BA de control')
 ,p_column_type=>'STRING'
 ,p_column_alignment=>'CENTER'
 ,p_use_as_row_header=>'N'
 ,p_available_clientside=>'N'
 );
 wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000720)
-,p_db_column_name=>'MONEDA'
-,p_display_order=>90
-,p_column_identifier=>'I'
-,p_column_label=>'Moneda'
-,p_column_type=>'STRING'
-,p_column_alignment=>'CENTER'
-,p_use_as_row_header=>'N'
-,p_available_clientside=>'N'
-);
-wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000721)
-,p_db_column_name=>'TASA'
-,p_display_order=>100
-,p_column_identifier=>'J'
-,p_column_label=>'Tasa BCV'
-,p_column_type=>'NUMBER'
-,p_format_mask=>'999G999G990D000000'
-,p_column_alignment=>'RIGHT'
-,p_use_as_row_header=>'N'
-,p_available_clientside=>'N'
-);
-wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000722)
-,p_db_column_name=>'TOTAL_DIVISA'
-,p_display_order=>110
-,p_column_identifier=>'K'
-,p_column_label=>'Total divisa'
-,p_column_type=>'NUMBER'
-,p_format_mask=>'999G999G999G999G990D00'
-,p_column_alignment=>'RIGHT'
-,p_use_as_row_header=>'N'
-,p_available_clientside=>'N'
-);
-wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000723)
-,p_db_column_name=>'BASE16'
-,p_display_order=>120
-,p_column_identifier=>'L'
-,p_column_label=>'Base 16 %'
-,p_column_type=>'NUMBER'
-,p_format_mask=>'999G999G999G999G990D00'
-,p_column_alignment=>'RIGHT'
-,p_use_as_row_header=>'N'
-,p_available_clientside=>'N'
-);
-wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000724)
-,p_db_column_name=>'IVA16'
-,p_display_order=>130
-,p_column_identifier=>'M'
-,p_column_label=>'IVA 16 %'
-,p_column_type=>'NUMBER'
-,p_format_mask=>'999G999G999G999G990D00'
-,p_column_alignment=>'RIGHT'
-,p_use_as_row_header=>'N'
-,p_available_clientside=>'N'
-);
-wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000725)
-,p_db_column_name=>'EXENTO'
-,p_display_order=>140
-,p_column_identifier=>'N'
-,p_column_label=>'Exento'
-,p_column_type=>'NUMBER'
-,p_format_mask=>'999G999G999G999G990D00'
-,p_column_alignment=>'RIGHT'
-,p_use_as_row_header=>'N'
-,p_available_clientside=>'N'
-);
-wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000726)
-,p_db_column_name=>'BASE_IGTF'
-,p_display_order=>150
-,p_column_identifier=>'O'
-,p_column_label=>'Base IGTF'
-,p_column_type=>'NUMBER'
-,p_format_mask=>'999G999G999G999G990D00'
-,p_column_alignment=>'RIGHT'
-,p_use_as_row_header=>'N'
-,p_available_clientside=>'N'
-);
-wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000727)
-,p_db_column_name=>'IGTF'
-,p_display_order=>160
-,p_column_identifier=>'P'
-,p_column_label=>'IGTF 3 %'
-,p_column_type=>'NUMBER'
-,p_format_mask=>'999G999G999G999G990D00'
-,p_column_alignment=>'RIGHT'
-,p_use_as_row_header=>'N'
-,p_available_clientside=>'N'
-);
-wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000001215)
-,p_db_column_name=>'IGTF_COMPRA'
-,p_display_order=>165
-,p_column_identifier=>'Y'
-,p_column_label=>'IGTF compra'
-,p_column_type=>'NUMBER'
-,p_format_mask=>'999G999G999G999G990D00'
-,p_column_alignment=>'RIGHT'
-,p_use_as_row_header=>'N'
-,p_available_clientside=>'N'
-);
-wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000728)
-,p_db_column_name=>'OTRAS_BASE'
-,p_display_order=>170
-,p_column_identifier=>'Q'
-,p_column_label=>'Otras base'
-,p_column_type=>'NUMBER'
-,p_format_mask=>'999G999G999G999G990D00'
-,p_column_alignment=>'RIGHT'
-,p_use_as_row_header=>'N'
-,p_available_clientside=>'N'
-);
-wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000729)
-,p_db_column_name=>'OTRAS_IVA'
-,p_display_order=>180
-,p_column_identifier=>'R'
-,p_column_label=>'Otras IVA'
-,p_column_type=>'NUMBER'
-,p_format_mask=>'999G999G999G999G990D00'
-,p_column_alignment=>'RIGHT'
-,p_use_as_row_header=>'N'
-,p_available_clientside=>'N'
-);
-wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000730)
-,p_db_column_name=>'TOTAL_BS'
-,p_display_order=>190
-,p_column_identifier=>'S'
-,p_column_label=>'Total Bs'
-,p_column_type=>'NUMBER'
-,p_format_mask=>'999G999G999G999G990D00'
-,p_column_alignment=>'RIGHT'
-,p_use_as_row_header=>'N'
-,p_available_clientside=>'N'
-);
-wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000731)
+ p_id=>wwv_flow_imp.id(43000000000002598)
 ,p_db_column_name=>'COMPROBANTE'
-,p_display_order=>200
-,p_column_identifier=>'T'
-,p_column_label=>unistr('N Comp. retenci\00F3n')
+,p_display_order=>70
+,p_column_identifier=>'H'
+,p_column_label=>unistr('N\00BA de comprobante')
 ,p_column_type=>'STRING'
 ,p_column_alignment=>'CENTER'
 ,p_use_as_row_header=>'N'
 ,p_available_clientside=>'N'
 );
 wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000732)
-,p_db_column_name=>'RETENCION_BS'
-,p_display_order=>210
-,p_column_identifier=>'U'
-,p_column_label=>'IVA retenido Bs'
-,p_column_type=>'NUMBER'
-,p_format_mask=>'999G999G999G999G990D00'
-,p_column_alignment=>'RIGHT'
+ p_id=>wwv_flow_imp.id(43000000000002599)
+,p_db_column_name=>'NRO_FACTURA'
+,p_display_order=>80
+,p_column_identifier=>'I'
+,p_column_label=>unistr('N\00BA de factura')
+,p_column_type=>'STRING'
+,p_column_alignment=>'CENTER'
 ,p_use_as_row_header=>'N'
 ,p_available_clientside=>'N'
 );
 wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000733)
-,p_db_column_name=>'NETO'
-,p_display_order=>220
-,p_column_identifier=>'V'
-,p_column_label=>'Total neto Bs'
-,p_column_type=>'NUMBER'
-,p_format_mask=>'999G999G999G999G990D00'
-,p_column_alignment=>'RIGHT'
+ p_id=>wwv_flow_imp.id(43000000000002600)
+,p_db_column_name=>'NRO_ND'
+,p_display_order=>90
+,p_column_identifier=>'J'
+,p_column_label=>unistr('N\00BA nota de d\00E9bito')
+,p_column_type=>'STRING'
+,p_column_alignment=>'CENTER'
 ,p_use_as_row_header=>'N'
 ,p_available_clientside=>'N'
 );
 wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000734)
+ p_id=>wwv_flow_imp.id(43000000000002601)
+,p_db_column_name=>'NRO_NC'
+,p_display_order=>100
+,p_column_identifier=>'K'
+,p_column_label=>unistr('N\00BA nota de cr\00E9dito')
+,p_column_type=>'STRING'
+,p_column_alignment=>'CENTER'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002602)
 ,p_db_column_name=>'TRANSACCION'
-,p_display_order=>230
+,p_display_order=>110
 ,p_column_identifier=>'W'
 ,p_column_label=>unistr('Tipo de transacci\00F3n')
 ,p_column_type=>'STRING'
@@ -29882,13 +29657,369 @@ wwv_flow_imp_page.create_worksheet_column(
 ,p_available_clientside=>'N'
 );
 wwv_flow_imp_page.create_worksheet_column(
- p_id=>wwv_flow_imp.id(43000000000000735)
+ p_id=>wwv_flow_imp.id(43000000000002603)
 ,p_db_column_name=>'AFECTADA'
-,p_display_order=>240
+,p_display_order=>120
 ,p_column_identifier=>'X'
-,p_column_label=>'Documento afectado'
+,p_column_label=>unistr('N\00BA de factura afectada')
 ,p_column_type=>'STRING'
 ,p_column_alignment=>'CENTER'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002604)
+,p_db_column_name=>'TOTAL_CON_IVA'
+,p_display_order=>130
+,p_column_identifier=>'L'
+,p_column_label=>'Total de ventas incluye IVA'
+,p_column_type=>'NUMBER'
+,p_format_mask=>'999G999G999G999G990D00'
+,p_column_alignment=>'RIGHT'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002605)
+,p_db_column_name=>'NO_GRAVADAS'
+,p_display_order=>140
+,p_column_identifier=>'M'
+,p_column_label=>'Ventas internas no gravadas'
+,p_column_type=>'NUMBER'
+,p_format_mask=>'999G999G999G999G990D00'
+,p_column_alignment=>'RIGHT'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002606)
+,p_db_column_name=>'BASE_IMPONIBLE'
+,p_display_order=>150
+,p_column_identifier=>'N'
+,p_column_label=>'Base imponible'
+,p_column_type=>'NUMBER'
+,p_format_mask=>'999G999G999G999G990D00'
+,p_column_alignment=>'RIGHT'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002607)
+,p_db_column_name=>'ALICUOTA'
+,p_display_order=>160
+,p_column_identifier=>'O'
+,p_column_label=>unistr('% Al\00EDc.')
+,p_column_type=>'NUMBER'
+,p_format_mask=>'990D00'
+,p_column_alignment=>'RIGHT'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002608)
+,p_db_column_name=>'IVA'
+,p_display_order=>170
+,p_column_identifier=>'P'
+,p_column_label=>'Impuesto IVA'
+,p_column_type=>'NUMBER'
+,p_format_mask=>'999G999G999G999G990D00'
+,p_column_alignment=>'RIGHT'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002609)
+,p_db_column_name=>'IGTF_PERCIBIDO'
+,p_display_order=>180
+,p_column_identifier=>'Q'
+,p_column_label=>'IGTF percibido'
+,p_column_type=>'NUMBER'
+,p_format_mask=>'999G999G999G999G990D00'
+,p_column_alignment=>'RIGHT'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002610)
+,p_db_column_name=>'IVA_RETENIDO'
+,p_display_order=>190
+,p_column_identifier=>'R'
+,p_column_label=>'IVA retenido'
+,p_column_type=>'NUMBER'
+,p_format_mask=>'999G999G999G999G990D00'
+,p_column_alignment=>'RIGHT'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002611)
+,p_plug_name=>'Libro de compras'
+,p_static_id=>'libro-compras'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>22
+,p_plug_display_condition_type=>'EXPRESSION'
+,p_plug_display_when_condition=>'(select e.cod_pais from empresas e where e.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA)) = ''VE'' and nvl(:P18_LIBRO, ''TODOS'') in (''TODOS'', ''COMPRAS'')'
+,p_plug_display_when_cond2=>'SQL'
+,p_plug_item_display_point=>'ABOVE'
+,p_query_type=>'SQL'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'-- 2026-12-01: libro de compras con el formato del SENIAT, desde la vista V_LIBRO_COMPRAS (las',
+'-- mismas reglas que el Excel y el PDF). No hay importaciones en el sistema: esas columnas solo',
+'-- salen en el Excel y el PDF, en 0.',
+'select v.id_doc as ver_compra,',
+'       v.fecha_emision,',
+'       fn_formato_rif(v.rif) as rif,',
+'       v.razon_social,',
+'       v.tipo_proveedor,',
+'       v.comprobante,',
+'       v.nro_factura,',
+'       v.nro_control,',
+'       v.nro_nd,',
+'       v.nro_nc,',
+'       v.transaccion,',
+'       v.afectada,',
+'       v.total_con_iva,',
+'       v.sin_credito,',
+'       v.base_imponible,',
+'       v.alicuota,',
+'       v.iva,',
+'       v.iva_retenido,',
+'       v.igtf_pagado',
+'  from v_libro_compras v',
+' where 1 = 1',
+'   and v.id_empresa in (select fn_clean_num(:F_EMPRESA_ACTIVA) from dual)',
+'   and (:P18_ID_EMPRESA is null or v.id_empresa = fn_clean_num(:P18_ID_EMPRESA))',
+'   and v.fecha_emision >= fn_periodo_desde(:P18_MES, :P18_ANIO, :P18_PERIODO)',
+'   and v.fecha_emision <  fn_periodo_hasta(:P18_MES, :P18_ANIO, :P18_PERIODO)',
+' order by v.fecha_emision, v.folio'))
+,p_plug_source_type=>'NATIVE_IR'
+);
+wwv_flow_imp_page.create_worksheet(
+ p_id=>wwv_flow_imp.id(43000000000002612)
+,p_no_data_found_message=>unistr('No hay documentos de compra en el per\00EDodo.')
+,p_pagination_type=>'ROWS_X_TO_Y'
+,p_pagination_display_pos=>'BOTTOM_RIGHT'
+,p_report_list_mode=>'TABS'
+,p_lazy_loading=>false
+,p_show_detail_link=>'N'
+,p_show_notify=>'Y'
+,p_owner=>'ADMIN'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002613)
+,p_db_column_name=>'VER_COMPRA'
+,p_display_order=>10
+,p_column_identifier=>'A'
+,p_column_label=>'Ver'
+,p_column_type=>'NUMBER'
+,p_column_link=>'f?p=&APP_ID.:28:&SESSION.::&DEBUG.:28:P28_ID_COMPRA,P28_VOLVER:#VER_COMPRA#,18'
+,p_column_linktext=>'<span aria-hidden="true" class="fa fa-pencil"></span> Ver'
+,p_column_alignment=>'CENTER'
+,p_use_as_row_header=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002614)
+,p_db_column_name=>'FECHA_EMISION'
+,p_display_order=>20
+,p_column_identifier=>'C'
+,p_column_label=>'Fecha'
+,p_column_type=>'DATE'
+,p_column_alignment=>'CENTER'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002615)
+,p_db_column_name=>'RIF'
+,p_display_order=>30
+,p_column_identifier=>'D'
+,p_column_label=>'RIF'
+,p_column_type=>'STRING'
+,p_column_alignment=>'LEFT'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002616)
+,p_db_column_name=>'RAZON_SOCIAL'
+,p_display_order=>40
+,p_column_identifier=>'E'
+,p_column_label=>unistr('Nombre o raz\00F3n social')
+,p_column_type=>'STRING'
+,p_column_alignment=>'LEFT'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002617)
+,p_db_column_name=>'TIPO_PROVEEDOR'
+,p_display_order=>50
+,p_column_identifier=>'F'
+,p_column_label=>'Tipo de prov.'
+,p_column_type=>'STRING'
+,p_column_alignment=>'CENTER'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002618)
+,p_db_column_name=>'COMPROBANTE'
+,p_display_order=>60
+,p_column_identifier=>'H'
+,p_column_label=>unistr('N\00BA de comprobante')
+,p_column_type=>'STRING'
+,p_column_alignment=>'CENTER'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002619)
+,p_db_column_name=>'NRO_FACTURA'
+,p_display_order=>70
+,p_column_identifier=>'I'
+,p_column_label=>unistr('N\00BA de factura')
+,p_column_type=>'STRING'
+,p_column_alignment=>'CENTER'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002620)
+,p_db_column_name=>'NRO_CONTROL'
+,p_display_order=>80
+,p_column_identifier=>'G'
+,p_column_label=>unistr('N\00BA de control')
+,p_column_type=>'STRING'
+,p_column_alignment=>'CENTER'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002621)
+,p_db_column_name=>'NRO_ND'
+,p_display_order=>90
+,p_column_identifier=>'J'
+,p_column_label=>unistr('N\00BA nota de d\00E9bito')
+,p_column_type=>'STRING'
+,p_column_alignment=>'CENTER'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002622)
+,p_db_column_name=>'NRO_NC'
+,p_display_order=>100
+,p_column_identifier=>'K'
+,p_column_label=>unistr('N\00BA nota de cr\00E9dito')
+,p_column_type=>'STRING'
+,p_column_alignment=>'CENTER'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002623)
+,p_db_column_name=>'TRANSACCION'
+,p_display_order=>110
+,p_column_identifier=>'W'
+,p_column_label=>unistr('Tipo de transacci\00F3n')
+,p_column_type=>'STRING'
+,p_column_alignment=>'CENTER'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002624)
+,p_db_column_name=>'AFECTADA'
+,p_display_order=>120
+,p_column_identifier=>'X'
+,p_column_label=>unistr('N\00BA de factura afectada')
+,p_column_type=>'STRING'
+,p_column_alignment=>'CENTER'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002625)
+,p_db_column_name=>'TOTAL_CON_IVA'
+,p_display_order=>130
+,p_column_identifier=>'L'
+,p_column_label=>'Total compras incluye IVA'
+,p_column_type=>'NUMBER'
+,p_format_mask=>'999G999G999G999G990D00'
+,p_column_alignment=>'RIGHT'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002626)
+,p_db_column_name=>'SIN_CREDITO'
+,p_display_order=>140
+,p_column_identifier=>'M'
+,p_column_label=>unistr('Compras sin derecho a cr\00E9dito IVA')
+,p_column_type=>'NUMBER'
+,p_format_mask=>'999G999G999G999G990D00'
+,p_column_alignment=>'RIGHT'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002627)
+,p_db_column_name=>'BASE_IMPONIBLE'
+,p_display_order=>150
+,p_column_identifier=>'N'
+,p_column_label=>'Base imponible'
+,p_column_type=>'NUMBER'
+,p_format_mask=>'999G999G999G999G990D00'
+,p_column_alignment=>'RIGHT'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002628)
+,p_db_column_name=>'ALICUOTA'
+,p_display_order=>160
+,p_column_identifier=>'O'
+,p_column_label=>unistr('% Al\00EDc.')
+,p_column_type=>'NUMBER'
+,p_format_mask=>'990D00'
+,p_column_alignment=>'RIGHT'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002629)
+,p_db_column_name=>'IVA'
+,p_display_order=>170
+,p_column_identifier=>'P'
+,p_column_label=>'Impuesto IVA'
+,p_column_type=>'NUMBER'
+,p_format_mask=>'999G999G999G999G990D00'
+,p_column_alignment=>'RIGHT'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002630)
+,p_db_column_name=>'IVA_RETENIDO'
+,p_display_order=>180
+,p_column_identifier=>'R'
+,p_column_label=>'IVA retenido'
+,p_column_type=>'NUMBER'
+,p_format_mask=>'999G999G999G999G990D00'
+,p_column_alignment=>'RIGHT'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002631)
+,p_db_column_name=>'IGTF_PAGADO'
+,p_display_order=>190
+,p_column_identifier=>'Q'
+,p_column_label=>'IGTF pagado'
+,p_column_type=>'NUMBER'
+,p_format_mask=>'999G999G999G999G990D00'
+,p_column_alignment=>'RIGHT'
 ,p_use_as_row_header=>'N'
 ,p_available_clientside=>'N'
 );
@@ -30284,66 +30415,27 @@ wwv_flow_imp_page.create_worksheet_column(
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000000730)
-,p_plug_name=>'Totales del mes'
+,p_plug_name=>'Resumen del libro'
 ,p_static_id=>'libro-ve-totales'
 ,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
 ,p_plug_template=>4073835273271169698
-,p_plug_display_sequence=>15
+,p_plug_display_sequence=>25
 ,p_plug_display_condition_type=>'EXPRESSION'
 ,p_plug_display_when_condition=>'(select e.cod_pais from empresas e where e.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA)) = ''VE'''
 ,p_plug_display_when_cond2=>'SQL'
 ,p_plug_item_display_point=>'ABOVE'
 ,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
- 'declare',
- '    v_tot number;',
- '    v_ret number;',
- '    v_igtf number;',
- 'begin',
- '    select round(nvl(sum(sg * tot), 0), 2), round(nvl(sum(sg * ret), 0), 2),',
- '           round(nvl(sum(sg * igtf), 0), 2)',
- '      into v_tot, v_ret, v_igtf',
- '      from (',
- '      select case when f.estado = ''ANULADA'' then 0 else 1 end',
- '               * case when f.tipo_documento = ''NC'' then -1 else 1 end as sg,',
- '             nvl(f.monto_total,0) * nvl(f.tipo_cambio,1) as tot,',
- '             nvl(f.retencion_iva_bs,0) as ret,',
- '             0 as igtf',
- '        from facturas f',
- '       where f.id_empresa in (select fn_clean_num(:F_EMPRESA_ACTIVA) from dual)',
- '         and (:P18_ID_EMPRESA is null or f.id_empresa = fn_clean_num(:P18_ID_EMPRESA))',
- '         and (:P18_LIBRO = ''TODOS'' or :P18_LIBRO = ''VENTAS'')',
- '         and f.fecha_emision >= fn_periodo_desde(:P18_MES, :P18_ANIO, :P18_PERIODO)',
- '         and f.fecha_emision <  fn_periodo_hasta(:P18_MES, :P18_ANIO, :P18_PERIODO)',
- '      union all',
- '      select case when co.estado = ''ANULADA'' then 0 else 1 end',
- '               * case when co.tipo_documento = ''NC'' then -1 else 1 end,',
- '             nvl(co.monto_total,0) * nvl(co.tipo_cambio,1),',
- '             nvl(co.retencion_iva_bs,0),',
- '             -- La foto congelada en la compra, igual que la tabla del libro.',
- '             nvl(co.igtf_bs, 0)',
- '        from compras co',
- '        join empresas e on e.id_empresa = co.id_empresa',
- '        left join forma_pago fp on fp.id_forma_pago = co.id_forma_pago',
- '       where co.id_empresa in (select fn_clean_num(:F_EMPRESA_ACTIVA) from dual)',
- '         and (:P18_ID_EMPRESA is null or co.id_empresa = fn_clean_num(:P18_ID_EMPRESA))',
- '         and (:P18_LIBRO = ''TODOS'' or :P18_LIBRO = ''COMPRAS'')',
- '         and co.fecha_emision >= fn_periodo_desde(:P18_MES, :P18_ANIO, :P18_PERIODO)',
- '         and co.fecha_emision <  fn_periodo_hasta(:P18_MES, :P18_ANIO, :P18_PERIODO)',
- '      ) t;',
- '',
- '    v_tot := v_tot + v_igtf;',
- '',
- '    return ''<div class="spx-banda">''',
- '        || ''<span class="spx-banda-item"><span class="spx-banda-lbl">Total Bs del periodo</span><b>''',
- '        || to_char(v_tot, ''FM999G999G999G990D00'') || ''</b></span>''',
- '        || ''<span class="spx-banda-item"><span class="spx-banda-lbl">IGTF de compras</span><b>''',
- '        || to_char(v_igtf, ''FM999G999G999G990D00'') || ''</b></span>''',
- '        || ''<span class="spx-banda-item"><span class="spx-banda-lbl">IVA retenido</span><b>''',
- '        || to_char(v_ret, ''FM999G999G999G990D00'') || ''</b></span>''',
- '        || ''<span class="spx-banda-item spx-banda-neto"><span class="spx-banda-lbl">Neto</span><b>''',
- '        || to_char(v_tot - v_ret, ''FM999G999G999G990D00'') || ''</b></span>''',
- '        || ''</div>'';',
- 'end;'))
+'-- 2026-12-01: el resumen del SENIAT al pie del libro (debitos y creditos fiscales por alicuota,',
+'-- IVA retenido e IGTF), el mismo que sale en el Excel y el PDF.',
+'declare',
+'    v_emp number := nvl(nullif(fn_clean_num(:P18_ID_EMPRESA), 0), fn_clean_num(:F_EMPRESA_ACTIVA));',
+'begin',
+'    if not fn_usuario_empresa_valida(:APP_USER, v_emp) then',
+'        return null;',
+'    end if;',
+'    return fn_libro_seniat(nvl(:P18_LIBRO, ''TODOS''), to_number(:P18_MES), to_number(:P18_ANIO), v_emp,',
+'                           nvl(:P18_PERIODO, ''MES''), ''S'', ''RESUMEN'');   -- S: cifras 1.234,56',
+'end;'))
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
 );
@@ -33179,6 +33271,23 @@ wwv_flow_imp_page.create_page_item(
 ,p_help_text=>unistr('El IGTF de las divisas solo se cobra cuando la empresa y el cliente son SPE.')
 );
 wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002632)
+,p_name=>'P21_CONTRIBUYENTE_IVA'
+,p_item_sequence=>108
+,p_item_plug_id=>wwv_flow_imp.id(43000000000000520)
+,p_prompt=>'Contribuyente de IVA'
+,p_item_default=>'S'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_colspan=>12
+,p_begin_on_new_line=>'Y'
+,p_lov=>unistr('STATIC2:S\00ED;S,No (consumidor final);N')
+,p_lov_display_null=>'NO'
+,p_cSize=>15
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_help_text=>'Separa las ventas del libro en las columnas Contribuyente y No contribuyente, como pide el SENIAT.'
+);
+wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(43000000000000654)
 ,p_name=>'P21_PORCENTAJE_RETENCION'
 ,p_data_type=>'NUMBER'
@@ -33284,6 +33393,7 @@ wwv_flow_imp_page.create_page_process(
 '    apex_util.set_session_state(''P21_ES_AGENTE_RETENCION'', nvl(v_row.es_agente_retencion, ''N''));',
 '    apex_util.set_session_state(''P21_PORCENTAJE_RETENCION'', nvl(v_row.porcentaje_retencion, 0));',
 '    apex_util.set_session_state(''P21_ES_SPE'', nvl(v_row.es_spe, ''N''));',
+'    apex_util.set_session_state(''P21_CONTRIBUYENTE_IVA'', nvl(v_row.contribuyente_iva, ''S''));',
 'end;'))
 ,p_process_clob_language=>'PLSQL'
 ,p_internal_uid=>43000000000000534
@@ -33307,6 +33417,7 @@ wwv_flow_imp_page.create_page_process(
 '    v_n     number;',
 '    v_agente  varchar2(1) := case when nvl(:P21_ES_AGENTE_RETENCION, ''N'') = ''S'' then ''S'' else ''N'' end;',
 '    v_spe     varchar2(1) := case when nvl(:P21_ES_SPE, ''N'') = ''S'' then ''S'' else ''N'' end;',
+'    v_contrib varchar2(1) := case when nvl(:P21_CONTRIBUYENTE_IVA, ''S'') = ''N'' then ''N'' else ''S'' end;',
 '    v_pct_ret number := case when trim(nvl(:P21_PORCENTAJE_RETENCION, '''')) is null then 75',
 '                             else fn_clean_num(:P21_PORCENTAJE_RETENCION) end;',
 'begin',
@@ -33349,10 +33460,10 @@ unistr('        raise_application_error(-20023, ''El porcentaje de retenci\00F3n
 '    if v_id is null then',
 '        insert into clientes (id_empresa, rif, razon_social, tipo_persona, cod_pais,',
 '                              email, telefono, direccion, estado,',
-'                              es_agente_retencion, porcentaje_retencion, es_spe)',
+'                              es_agente_retencion, porcentaje_retencion, es_spe, contribuyente_iva)',
 '        values (v_emp, v_rif, :P21_RAZON_SOCIAL, v_tipo, v_pais,',
 '                :P21_EMAIL, :P21_TELEFONO, :P21_DIRECCION, nvl(:P21_ESTADO, ''ACTIVO''),',
-'                v_agente, v_pct_ret, v_spe);',
+'                v_agente, v_pct_ret, v_spe, v_contrib);',
 '    else',
 '        update clientes',
 '           set id_empresa    = v_emp,',
@@ -33366,7 +33477,8 @@ unistr('        raise_application_error(-20023, ''El porcentaje de retenci\00F3n
 '               estado        = nvl(:P21_ESTADO, ''ACTIVO''),',
 '               es_agente_retencion  = v_agente,',
 '               porcentaje_retencion = v_pct_ret,',
-'               es_spe               = v_spe',
+'               es_spe               = v_spe,',
+'               contribuyente_iva    = v_contrib',
 '         where id_cliente = v_id;',
 '    end if;',
 'end;'))
