@@ -5,8 +5,9 @@
 Crea sus propios datos en el rango de prueba (cliente 900060 y dos facturas en Bs de la empresa 1) y al final
 los borra todos, junto con el cobro, y devuelve el contador de folios COBRO al maximo real.
 
-  W0 el registro va por pestanas (facturas, formas, resumen) y abre en la primera
-  W6 la retencion de IVA viene sola desde la factura (Todo, proporcional y correccion a mano)\n  W1 al elegir el cliente se listan sus dos facturas por cobrar
+  W0 el registro va en una sola pantalla (facturas, formas de cobro y resumen con Guardar)
+  W6 la retencion de IVA viene sola desde la factura (Todo, proporcional y correccion a mano)\n  W7 con una sola forma de cobro, su monto se propone solo (abono - retenciones)
+  W1 al elegir el cliente se listan sus dos facturas por cobrar
   W2 el resumen en vivo: F1 todo (1.160) + F2 300 con 10 Bs de ISLR; formas 1.200 + 300 Bs -> sobran 50
   W3 si falta dinero, el cobro se rechaza diciendo cuanto falta y lo escrito se conserva
   W4 «Guardar cobro» registra el cobro C-...: dos lineas, dos formas, saldo a favor 50, F1 pagada y F2 con 280 (580 - 300; el ISLR va dentro del abono)
@@ -117,16 +118,18 @@ try:
     time.sleep(2)
     ids = nav.js('[...document.querySelectorAll("tr.spx-doc")].map(function(t){return t.getAttribute("data-id");}).join(",")')
     ok("W1 al elegir el cliente se listan sus dos facturas", ids == "%d,%d" % (F1, F2), ids)
-    # W0 (2026-12-01, pedido del dueno): el registro va por pestanas, sin «Mostrar todo», y abre en
-    # «Facturas por cobrar»; las otras dos partes no se ven hasta elegir su pestana.
-    pest = nav.js('JSON.stringify({t: [...document.querySelectorAll(".apex-rds li a, .apex-rds-item a")]'
-                  '.map(function(a){return a.innerText.trim();}),'
+    # W0 (2026-12-01): el registro va en UNA sola pantalla (el dueno probo las pestanas y dijo que separar
+    # facturas, formas y resumen creaba confusion): sin pestanas y con las tres partes a la vista, el
+    # resumen (con «Guardar cobro») debajo de las formas.
+    pest = nav.js('JSON.stringify({t: document.querySelectorAll(".apex-rds li a, .apex-rds-item a").length,'
                   ' f: !!(document.getElementById("R43000000000002583") || {}).offsetParent,'
-                  ' r: !!(document.getElementById("R43000000000002585") || {}).offsetParent})')
+                  ' m: !!(document.getElementById("R43000000000002584") || {}).offsetParent,'
+                  ' r: !!(document.getElementById("R43000000000002585") || {}).offsetParent,'
+                  ' g: [...document.querySelectorAll("button")].some(function(b){return /Guardar cobro/.test(b.innerText) && !!b.offsetParent;})})')
     import json as _j
     pt = _j.loads(pest or "{}")
-    ok("W0 registro por pestanas: Facturas por cobrar, Formas de cobro y Resumen; abre en la primera",
-       pt.get("t") == ["Facturas por cobrar", "Formas de cobro", "Resumen"] and pt.get("f") and not pt.get("r"), pt)
+    ok("W0 el registro va en una sola pantalla: facturas, formas de cobro y resumen con Guardar, sin pestanas",
+       pt.get("t") == 0 and pt.get("f") and pt.get("m") and pt.get("r") and pt.get("g"), pt)
     if os.environ.get("CAPTURA_COBRO"):
         nav.captura(os.environ["CAPTURA_COBRO"])
 
@@ -205,6 +208,16 @@ try:
     manual = nav.js('%s.querySelector(".spx-riva").value' % SEL)
     ok("W6 la retencion de IVA viene sola: Todo = 72,00 con su comprobante; la mitad = 36,00; lo corregido a mano se respeta",
        todo == "72,00|20261200000007" and mitad == "36,00" and manual == "30", (todo, mitad, manual))
+    # W7 (2026-12-01): con una sola forma de cobro, su monto se propone solo (abono 696 - ret. 30 = 666) y el
+    # resumen cuadra; si el usuario lo escribe, ya no se toca.
+    sug = nav.js('document.querySelector("#spx-formas .spx-fmonto").value')
+    cuad = nav.js('document.getElementById("spx-r-dift").textContent')
+    nav.js('(function(){var m=document.querySelector("#spx-formas .spx-fmonto"); m.value="100";'
+           ' m.dispatchEvent(new Event("input", {bubbles: true}));'
+           ' var tr=%s; tr.querySelector(".spx-abono").value="500"; spxAbono(tr.querySelector(".spx-abono"));})()' % SEL)
+    manual_f = nav.js('document.querySelector("#spx-formas .spx-fmonto").value')
+    ok("W7 una sola forma de cobro: el monto se propone solo (666,00, cuadra) y lo escrito a mano se respeta",
+       sug == "666,00" and cuad == "Cuadra" and manual_f == "100", (sug, cuad, manual_f))
 finally:
     if nav:
         nav.cerrar()
