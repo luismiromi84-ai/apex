@@ -129,3 +129,6 @@ navegador 20261126_saldo_inicial_cuenta_navegador.py
 navegador 20261127_txt_retenciones_iva_navegador.py
 navegador 20261127_reportes_imprimir_navegador.py
 navegador 20261127_igtf_pago_volver_navegador.py
+navegador 20261130_modulos_menu_navegador.py
+navegador 20261130_pestanas_navegador.py
+navegador 20261130_islr_xml_arc_navegador.py

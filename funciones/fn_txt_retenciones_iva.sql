@@ -55,13 +55,10 @@ create or replace function fn_txt_retenciones_iva (
     v_n     number := 0;
     v_malos varchar2(4000);
 
+    -- 2026-11-30: la regla vive en fn_rif_seniat (la comparten el TXT, el XML de ISLR y el ARC).
     function rif(p in varchar2) return varchar2 is
-        v varchar2(40) := replace(replace(upper(trim(p)), '-', ''), ' ', '');
     begin
-        if substr(v, 1, 1) in ('V', 'E') and regexp_like(substr(v, 2), '^[0-9]{7,8}$') then
-            v := substr(v, 1, 1) || lpad(substr(v, 2), 9, '0');
-        end if;
-        return v;
+        return fn_rif_seniat(p);
     end;
 
     function imp(p in number) return varchar2 is

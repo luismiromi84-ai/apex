@@ -75,7 +75,8 @@ begin
     select count(*) into v_n
       from apex_application_list_entries e
      where e.application_id = 100 and e.list_name = 'Navigation Menu'
-       and upper(e.entry_text) = 'COSTO DE INVENTARIO'
+       -- 2026-11-30: el menu se reorganizo por modulos; la entrada se llama «Costos».
+       and upper(e.entry_text) = 'COSTOS' and instr(e.entry_target, ':45:') > 0
        and upper(e.parent_entry_text) = 'INVENTARIO'
        and e.list_entry_parent_id is not null;
     espera_num('V4 menu Costos de inventario con padre', v_n, 1);

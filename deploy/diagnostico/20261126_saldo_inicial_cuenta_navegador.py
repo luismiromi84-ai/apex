@@ -53,10 +53,17 @@ if not fila:
     print("sin cuenta en Bs sin conciliaciones cerradas\nRESULTADO: FALLAS=0 OMITIDOS=1")
     sys.exit(0)
 CTA, EMP, NOMBRE, INI0, FINI0, CONC = fila
+# 2026-11-30: si un intento anterior murio antes del finally, quedo el valor de esta prueba
+# (1000,50 del 01/11/2026) y el reintento lo tomaba como original y lo dejaba. Se trata como resto.
+if INI0 is not None and float(INI0) == 1000.5 and FINI0 is not None and FINI0.strftime("%d/%m/%Y") == "01/11/2026":
+    print("  resto de un intento anterior: el saldo inicial original se toma como 0")
+    INI0, FINI0 = 0, None
 INI_CONC0 = None
 if CONC:
     cur.execute("select saldo_inicial from conciliaciones where id_conciliacion = :c", c=CONC)
     INI_CONC0 = cur.fetchone()[0]
+    if INI_CONC0 is not None and float(INI_CONC0) == 1000.5 and INI0 == 0:
+        INI_CONC0 = 0
 print("cuenta %s (%s) empresa %s; saldo inicial %s; conciliacion abierta %s" % (CTA, NOMBRE, EMP, INI0, CONC))
 
 USUARIO = "diag.saldoini"
