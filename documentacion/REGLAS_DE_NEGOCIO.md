@@ -322,14 +322,35 @@ no cambia (`-20161`); anular no mueve el kardex.
 ## 13. Libro de compras y ventas
 
 1. Se emite **mensual o quincenal** (mes completo, 1.ª quincena 1–15, 2.ª quincena 16 al final).
-2. Todo en **bolívares**, con la **tasa del documento**.
+2. Todo en **bolívares**, con la **tasa del documento**. El IVA en bolívares es base × alícuota (la
+   base y el total de la línea en bolívares), para que base + IVA cuadre con el total.
 3. **La nota de crédito resta y la de débito suma.** Las **anuladas salen en 0** (conservan folio y
    control).
-4. Se desglosa por alícuota (base 16 %, IVA 16 %, base 8 %, IVA 8 %, exento, base IGTF, IGTF 3 %) y
-   el **total cuadra** con bases + IVA + IGTF. El IGTF de las compras va en su propia columna y fila.
-5. Incluye **ventas y compras**; el bloque de un país **no** se muestra en el otro.
-6. Descarga en **Excel** (números de verdad, RIF y N° de control como texto para no perder ceros) y en
-   **PDF** por impresión del navegador.
+4. **Venezuela usa el formato del SENIAT (2026-12-01):** **libro de ventas** y **libro de compras**
+   separados, una fila por documento, **sin estado**. La columna **Tipo de transacción** dice
+   `01-reg` (registro) o `03-anu` (anulación).
+   - **Ventas:** N° de control, N° de comprobante de retención, N° de factura / nota de débito / nota
+     de crédito, factura afectada, total con IVA, y las columnas **Ventas por cuenta de terceros**,
+     **Contribuyente** y **No contribuyente** (ventas internas no gravadas, base, % alícuota e IVA),
+     **IGTF percibido** e **IVA retenido** por el comprador.
+   - **Compras:** tipo de proveedor (`PJD`, `PNR`; `PJND`, `PNNR` si no es domiciliado), N° de
+     comprobante de retención de IVA, planilla de importación, N° de factura / control / notas, total
+     con IVA, **compras sin derecho a crédito**, **Importaciones** y **Compras internas** (base, % e
+     IVA), **IVA retenido** al vendedor e **IGTF pagado**.
+   - El **total con IVA** es no gravadas + base + IVA: **el IGTF no entra**; va en su columna.
+   - Al pie, el **resumen**: base imponible, débito (o crédito) fiscal e IVA retenido por alícuota
+     (general 16 %, general + adicional, reducida, exportación / importación y no gravadas).
+   - No hay ventas por cuenta de terceros ni importaciones en el sistema: esas columnas salen en 0.
+5. **Contribuyente o no** sale de la ficha del cliente (**Contribuyente de IVA**). Al crear el campo,
+   las personas naturales que no son agentes de retención quedaron como no contribuyentes.
+6. **Un borrador no va al libro** (factura `PENDIENTE`, compra `BORRADOR`): no se emitió. Como la
+   factura en borrador ya tiene su **N° de control**, el libro **avisa** de los borradores con control
+   del período: hay que procesarlos o anularlos antes de declarar, para que la numeración no tenga
+   huecos.
+7. México conserva su libro unificado (ventas y compras con el 8 % y sin retención); el bloque de un
+   país **no** se muestra en el otro.
+8. Descarga en **Excel** (números de verdad, RIF y N° de control como texto para no perder ceros) y en
+   **PDF** por impresión del navegador, con el mismo formato y el resumen al pie.
 
 ## 14. Numeración y correlativos
 

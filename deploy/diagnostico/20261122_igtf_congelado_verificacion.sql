@@ -13,8 +13,9 @@
 -- foto; en BORRADOR se sigue estimando (todavia no hay documento emitido).
 --
 --   G1  el resumen de la 28 lee igtf_bs de la compra y solo estima en BORRADOR
---   G2  el libro de Venezuela usa co.igtf_bs (y ya no fn_alicuota_igtf)
---   G3  los totales del mes usan co.igtf_bs
+--   G2  el libro de compras de Venezuela (V_LIBRO_COMPRAS, 2026-12-01) usa co.igtf_bs (y no
+--       fn_alicuota_igtf)
+--   G3  el resumen del libro (fn_libro_seniat) suma el IGTF de esa vista
 --   G4  de punta a punta: una compra REGISTRADA con igtf_bs = 2.700 Bs sigue
 --       mostrando 2.700 en el libro AUNQUE la empresa deje de ser SPE (con el
 --       calculo en vivo daria 0)
@@ -61,16 +62,12 @@ begin
 
     ------------------------------------------------------------------ G2
     begin
-        select region_source into v_src
-          from apex_application_page_regions
-         where application_id = 100 and page_id = 18
-           and region_id = 43000000000000710;
-        v_txt := v_src;
-        if instr(lower(v_txt), 'co.igtf_bs') = 0 then
-            falla('G2', 'el libro de Venezuela no usa COMPRAS.IGTF_BS');
+        v_src := dbms_metadata.get_ddl('VIEW', 'V_LIBRO_COMPRAS', 'WKSP_SYPEXWS');
+        if instr(lower(v_src), 'co.igtf_bs') = 0 then
+            falla('G2', 'el libro de compras no usa COMPRAS.IGTF_BS');
         end if;
-        if instr(lower(v_txt), 'fn_alicuota_igtf') > 0 then
-            falla('G2', 'el libro de Venezuela sigue calculando el IGTF en vivo');
+        if instr(lower(v_src), 'fn_alicuota_igtf') > 0 then
+            falla('G2', 'el libro de compras sigue calculando el IGTF en vivo');
         end if;
     exception
         when others then
@@ -79,16 +76,25 @@ begin
 
     ------------------------------------------------------------------ G3
     begin
-        select region_source into v_src
+        select count(*) into v_n
           from apex_application_page_regions
          where application_id = 100 and page_id = 18
-           and region_id = 43000000000000730;
-        v_txt := v_src;
-        if instr(lower(v_txt), 'co.igtf_bs') = 0 then
-            falla('G3', 'los totales del mes no usan COMPRAS.IGTF_BS');
+           and region_id = 43000000000000730
+           and instr(lower(region_source), 'fn_libro_seniat') > 0;
+        if v_n <> 1 then
+            falla('G3', 'el resumen del libro no sale de fn_libro_seniat');
         end if;
-        if instr(lower(v_txt), 'fn_alicuota_igtf') > 0 then
-            falla('G3', 'los totales del mes siguen calculando el IGTF en vivo');
+        select count(*) into v_n from all_source
+         where owner = 'WKSP_SYPEXWS' and name = 'FN_LIBRO_SENIAT'
+           and lower(text) like '%sum(igtf_pagado)%';
+        if v_n = 0 then
+            falla('G3', 'el resumen no suma el IGTF pagado de V_LIBRO_COMPRAS');
+        end if;
+        select count(*) into v_n from all_source
+         where owner = 'WKSP_SYPEXWS' and name = 'FN_LIBRO_SENIAT'
+           and lower(text) like '%fn_alicuota_igtf%';
+        if v_n > 0 then
+            falla('G3', 'el resumen sigue calculando el IGTF en vivo');
         end if;
     exception
         when others then
@@ -117,21 +123,7 @@ begin
             -- aguantar. (La prueba deja la empresa como estaba con el rollback.)
             update empresas set es_spe = 'N' where id_empresa = 1;
 
-            select region_source into v_src
-              from apex_application_page_regions
-             where application_id = 100 and page_id = 18
-               and region_id = 43000000000000710;
-
-            v_sql := v_src;
-            v_sql := replace(v_sql, ':F_EMPRESA_ACTIVA', '1');
-            v_sql := replace(v_sql, ':P18_ID_EMPRESA', 'null');
-            v_sql := replace(v_sql, ':P18_LIBRO', '''COMPRAS''');
-            v_sql := replace(v_sql, ':P18_MES', 'null');
-            v_sql := replace(v_sql, ':P18_ANIO', 'null');
-            v_sql := replace(v_sql, ':P18_PERIODO', '''MES''');
-            v_sql := 'select igtf_compra from (' || v_sql || ') where ver_compra = '
-                     || to_char(v_comp);
-
+            v_sql := 'select igtf_pagado from v_libro_compras where id_doc = ' || to_char(v_comp);
             execute immediate v_sql into v_val;
             if nvl(v_val, -1) <> 2700 then
                 falla('G4', 'el libro muestra ' || v_val

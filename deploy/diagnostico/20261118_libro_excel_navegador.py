@@ -52,11 +52,14 @@ cu.execute("""insert into usuario (username,email,password_hash,estado,id_empres
  values ('diag.xls','diag.xls@synpex.local',sypex_hash_password('Diag#2026'),'ACTIVO',1,
  (select id_rol from syn_roles where codigo_rol='ADMIN'),'N',0)""")
 con.commit()
-# 2026-12-01: el periodo se fija en el mes de la factura con control ...000123 (a inicio de mes el
+# 2026-12-01: el periodo se fija en el mes de un documento emitido con N de control (a inicio de mes el
 # periodo actual sale vacio y el caso «ceros del control» fallaba sin motivo)
-cu.execute("select to_number(to_char(max(fecha_emision),'MM')), to_number(to_char(max(fecha_emision),'YYYY'))"
-           " from facturas where id_empresa = 1 and nro_control like '%000123'")
-MES, ANIO = cu.fetchone()
+# 2026-12-01: el control se toma de un documento EMITIDO del libro de ventas (los borradores no van
+# al libro del SENIAT); el mes es el de ese documento.
+cu.execute("select to_number(to_char(fecha_emision,'MM')), to_number(to_char(fecha_emision,'YYYY')), nro_control"
+           " from v_libro_ventas where id_empresa = 1 and nro_control like '00-%'"
+           " order by fecha_emision desc fetch first 1 rows only")
+MES, ANIO, CONTROL = cu.fetchone()
 con.close()
 
 proc = subprocess.Popen([EDGE, "--headless=new", "--disable-gpu", "--no-first-run",
@@ -171,15 +174,18 @@ try:
         pruebas = [
             ("membrete con la empresa", "Empresa Principal" in texto),
             ("RIF con guiones", "J-12345678-9" in texto),
-            ("periodo en el membrete", "Libro de compras y ventas -" in texto),
-            ("cabecera fiscal", "Total Bs" in texto and "IVA 16%" in texto
-                                and "control" in texto.lower()
-                                and "IVA retenido Bs" in texto),
+            # 2026-12-01: formato del SENIAT (fn_libro_seniat): libros separados con su periodo
+            ("periodo en el membrete", "LIBRO DE VENTAS (Desde " in texto and "LIBRO DE COMPRAS (Desde " in texto),
+            ("cabecera fiscal", "Total de ventas incluye IVA" in texto and "Contribuyente" in texto
+                                and "No contribuyente" in texto and "control" in texto.lower()
+                                and "IVA retenido" in texto and "IGTF percibido" in texto),
+            ("resumen al pie", "Resumen del libro de ventas" in texto
+                               and "Resumen del libro de compras" in texto),
             ("importes como numero", texto.count('class="num"') >= 10),
             ("RIF y control como texto", texto.count('class="txt"') >= 10),
             ("fila de TOTALES", "TOTALES" in texto),
             ("formato contable de Excel", 'mso-number-format:"#\\,##0\\.00"' in texto),
-            ("ceros del control conservados", "00-000123" in texto),
+            ("ceros del control conservados", CONTROL in texto),
             # 2026-12-01: el libro no lleva estado (formato del SENIAT), si el tipo de transaccion
             ("tipo de transaccion y sin estado", "Tipo de transacci" in texto and ">Estado<" not in texto
                                                  and "01-reg" in texto),
