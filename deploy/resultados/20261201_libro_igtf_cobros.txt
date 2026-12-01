@@ -1,0 +1,3 @@
+2026-12-01 IGTF de cobros en el libro de ventas
+F-1 (empresa 6) IGTF percibido 111,16 = cobro C-000004; resumen: facturas 111,16 / cobros del periodo 111,16
+libro_compras_ventas (L19, L19b): FALLAS=0; suite --grupo fixture 94/94

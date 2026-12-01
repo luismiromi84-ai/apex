@@ -3,7 +3,8 @@
 --
 -- Tarea 3 de la revision funcional (2026-11-25):
 --   B1 anular un BORRADOR (PENDIENTE) lo deja ANULADO y NO crea nota de credito
---   B2 el borrador anulado conserva su folio y su N° de control
+--   B2 el borrador anulado conserva su folio y, como nunca se proceso, queda sin N° de control y
+--      fuera del libro (2026-12-01: el control se asigna al procesar)
 --   B3 guardar una FACTURA a un cliente INACTIVO se rechaza (-20068)
 --   B4 emitir (procesar) un borrador de un cliente que paso a INACTIVO se rechaza (-20068)
 --   B5 una NOTA de credito a un cliente INACTIVO si se permite (para anular sus facturas)
@@ -99,9 +100,13 @@ begin
               || ', notas creadas ' || v_n);
     end if;
     select count(*) into v_n from facturas
-     where id_factura = v_id and folio_factura = v_folio and nro_control = v_ctrl and v_ctrl is not null;
+     where id_factura = v_id and folio_factura = v_folio and nro_control is null and v_ctrl is null;
     if v_n <> 1 then
-        falla('B2: el borrador anulado perdio folio o control (' || v_folio || ' / ' || nvl(v_ctrl, 'NULL') || ')');
+        falla('B2: el borrador anulado perdio el folio o tiene control (' || v_folio || ' / ' || nvl(v_ctrl, 'NULL') || ')');
+    end if;
+    select count(*) into v_n from v_libro_ventas where id_doc = v_id;
+    if v_n <> 0 then
+        falla('B2: el borrador anulado sin control sale en el libro de ventas');
     end if;
     commit;
 

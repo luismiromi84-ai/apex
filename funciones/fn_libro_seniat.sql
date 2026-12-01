@@ -88,7 +88,7 @@ create or replace function fn_libro_seniat (
     -- ------------------------------------------------------------------ ventas
     procedure resumen_ventas is
         r_ng number; r_bg number; r_ig number; r_rg number; r_ba number; r_ia number; r_ra number;
-        r_br number; r_ir number; r_rr number; r_igtf number;
+        r_br number; r_ir number; r_rr number; r_igtf number; r_igc number;
     begin
         select nvl(sum(no_gravadas), 0),
                nvl(sum(base_general), 0), nvl(sum(iva_general), 0),
@@ -114,8 +114,16 @@ create or replace function fn_libro_seniat (
           || '<th>D&eacute;bito fiscal</th><th>IVA retenido por el comprador</th></tr></thead><tbody>');
         w(fila_res('Totales', 0, 0, 0, 'tot'));
         w('</tbody></table>');
+        -- El IGTF se declara por la FECHA DEL COBRO (por quincena): es el mismo numero del bloque
+        -- «IGTF percibido del periodo» de la pantalla. El de las facturas del libro puede ser otro
+        -- (una factura de este mes cobrada el mes que viene, o al reves).
+        select nvl(sum(f.igtf_bs), 0) into r_igc
+          from cobros_formas f join cobros c on c.id_cobro = f.id_cobro
+         where f.estado = 'ACTIVO' and c.id_empresa = p_id_empresa
+           and c.fecha_cobro >= v_desde and c.fecha_cobro < v_hasta;
         w('<table class="res"><tbody>'
-          || fila_res('IGTF percibido en las facturas del per&iacute;odo', null, r_igtf, null, 'tot')
+          || fila_res('IGTF percibido de las facturas del libro (columna IGTF percibido)', null, r_igtf, null)
+          || fila_res('IGTF percibido en los cobros del per&iacute;odo (se declara por quincena)', null, r_igc, null, 'tot')
           || '</tbody></table>');
     end;
 

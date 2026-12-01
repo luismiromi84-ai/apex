@@ -23072,6 +23072,7 @@ wwv_flow_imp_page.create_page_item(
 ,p_prompt=>unistr('N\00B0 de Control')
 ,p_source=>'NRO_CONTROL'
 ,p_display_as=>'NATIVE_TEXT_FIELD'
+,p_placeholder=>'Se asigna al procesar'
 ,p_display_when=>'nvl((select e.cod_pais from empresas e where e.id_empresa = fn_clean_num(:P9_ID_EMPRESA)), (select e.cod_pais from empresas e where e.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA))) = ''VE'''
 ,p_display_when_type=>'SQL_EXPRESSION'
 ,p_cSize=>30
@@ -23086,6 +23087,7 @@ wwv_flow_imp_page.create_page_item(
   'submit_when_enter_pressed', 'N',
   'subtype', 'TEXT',
   'trim_spaces', 'BOTH')).to_clob
+,p_help_text=>unistr('El N\00B0 de control lo asigna el sistema al procesar la factura (rango de la providencia). Escr\00EDbelo solo si usas un formato ya impreso.')
 );
 wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(43000000000000650)
@@ -51516,6 +51518,18 @@ wwv_flow_imp_page.create_page_item(
   'value_protected', 'N')).to_clob
 );
 wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002633)
+,p_plug_name=>'Registro del cobro'
+,p_static_id=>'cobro-pestanas'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>15
+,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'include_show_all', 'N',
+  'rds_mode', 'STANDARD',
+  'remember_selection', 'NO')).to_clob
+);
+wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002583)
 ,p_plug_name=>'Facturas por cobrar'
 ,p_static_id=>'cobro-facturas'
@@ -51579,6 +51593,7 @@ wwv_flow_imp_page.create_page_plug(
 ,p_lazy_loading=>false
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002584)
@@ -51646,6 +51661,7 @@ wwv_flow_imp_page.create_page_plug(
 ,p_lazy_loading=>false
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002585)
@@ -51680,6 +51696,7 @@ wwv_flow_imp_page.create_page_plug(
 ,p_lazy_loading=>false
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_button(
  p_id=>wwv_flow_imp.id(43000000000002586)
