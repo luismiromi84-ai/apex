@@ -44,6 +44,10 @@ create table recibos (
     creado_por                 varchar2(100) default user,
     id_cuenta                  number,
     id_conciliacion            number,
+    id_cobro                   number,
+    retencion_islr_bs          number(18,2) default 0 not null enable,
+    id_concepto_islr           number,
+    nro_comprobante_islr       varchar2(20),
     fecha_creacion             timestamp(6) default systimestamp not null enable,
     modificado_por             varchar2(100),
     fecha_modificacion         timestamp(6),
@@ -53,6 +57,9 @@ create table recibos (
     constraint fk_recibos_forma_pago foreign key (id_forma_pago) references forma_pago (id_forma_pago) enable,
     constraint fk_recibo_cuenta foreign key (id_cuenta) references cuentas_fondos (id_cuenta) enable,
     constraint fk_recibo_concil foreign key (id_conciliacion) references conciliaciones (id_conciliacion) enable,
+    constraint fk_recibos_cobro foreign key (id_cobro) references cobros (id_cobro) enable,
+    constraint fk_recibos_islr foreign key (id_concepto_islr) references islr_conceptos (id_concepto) enable,
+    constraint chk_recibos_islr check (retencion_islr_bs >= 0) enable,
     constraint chk_recibos_estado check (estado in ('ACTIVO', 'ANULADO')) enable,
     constraint chk_recibos_igtf check (aplica_igtf in ('S', 'N')) enable,
     constraint chk_recibos_conciliado check (conciliado in ('S', 'N')) enable,
@@ -62,9 +69,11 @@ create table recibos (
 ) ;
 
 create index ix_recibos_factura on recibos (id_factura);
+create index ix_recibos_cobro on recibos (id_cobro);
 create index ix_recibos_empresa_fecha on recibos (id_empresa, fecha_cobro);
 
-comment on table recibos is 'Cobros (totales o abonos) de una factura; el IGTF no es ingreso';
+comment on table recibos is 'Una linea por factura abonada dentro de un cobro (COBROS, desde 2026-11-30); el IGTF no es ingreso';
+comment on column recibos.retencion_islr_bs is 'Retencion de ISLR que hizo el cliente sobre esta factura, en Bs (V15)';
 comment on column recibos.monto_factura is 'Equivalente en la moneda de la factura, con la tasa del dia del cobro';
 comment on column recibos.monto_neto is 'Dinero que entra al banco: bruto - retencion + IGTF';
 comment on column recibos.igtf_bs is 'IGTF percibido en bolivares: impuesto por enterar, no ingreso';

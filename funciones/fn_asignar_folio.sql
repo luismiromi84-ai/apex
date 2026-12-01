@@ -20,7 +20,7 @@
 -- 10000000 vive aqui para que una empresa nueva tambien empiece en 10000001),
 -- PROD -> 'PROD-00001' y SERV -> 'SERV-00001' (codigo interno del catalogo,
 -- 2026-11-23: lo asigna la base y no se teclea) y KARDEX -> 'K-000001' (movimiento
--- de inventario, 2026-11-24).
+-- de inventario, 2026-11-24) y COBRO -> 'C-000001' (cobro de una o varias facturas, 2026-11-30).
 --
 -- Ojo al editar: el SET del UPDATE va en la misma linea que el UPDATE. El
 -- runner de despliegue descarta toda linea que empiece por "set " y partiria
@@ -74,6 +74,7 @@ begin
              when 'PROD'         then 'PROD-' || lpad(to_char(v_num), 5, '0')
              when 'SERV'         then 'SERV-' || lpad(to_char(v_num), 5, '0')
              when 'KARDEX'       then 'K-' || lpad(to_char(v_num), 6, '0')
+             when 'COBRO'        then 'C-' || lpad(to_char(v_num), 6, '0')
              else to_char(v_num)
            end;
 end fn_asignar_folio;
