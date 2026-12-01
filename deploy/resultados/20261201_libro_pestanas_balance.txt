@@ -1,0 +1,2 @@
+2026-12-01 libro por pestanas + balance con totales
+import 127 OK; post 4/4; fixture 94/94; revision_pantallas R2/R2b 0 fallas; contabilidad_navegador 0; libro_excel 0

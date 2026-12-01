@@ -44,6 +44,10 @@ create or replace function fn_ctb_libro (
     v_td    number := 0;
     v_th    number := 0;
     v_ts    number := 0;
+    v_ind   number := 0;   -- balance: saldos deudores / acreedores (inicial y actual)
+    v_ina   number := 0;
+    v_fid   number := 0;
+    v_fia   number := 0;
     v_saldo number;
     v_cxx   number;
     v_hay   boolean := false;
@@ -462,14 +466,26 @@ begin
                 v_ts := v_ts + b.ini;
                 v_td := v_td + b.debe;
                 v_th := v_th + b.haber;
+                v_ind := v_ind + greatest(b.ini, 0);
+                v_ina := v_ina + least(b.ini, 0);
+                v_fid := v_fid + greatest(b.ini + b.debe - b.haber, 0);
+                v_fia := v_fia + least(b.ini + b.debe - b.haber, 0);
             end if;
         end loop;
         if not v_hay then
             w('<tr><td colspan="7">No hay movimientos hasta la fecha de corte.</td></tr>');
         end if;
-        w('<tr class="spx-tot"><td colspan="2"><b>Total balance de comprobaci&oacute;n</b></td>'
-          || n(v_ts, true) || n(v_td, true) || n(v_th, true) || n(v_ts + v_td - v_th, true)
-          || '<td>' || case when v_td = v_th then 'Cuadra' else 'NO CUADRA' end || '</td></tr>');
+        -- 2026-12-01 (pregunta del dueno): la suma neta da 0 cuando cuadra (deudores y acreedores se
+        -- cancelan), asi que antes se muestran los totales de las cuentas: saldos deudores y acreedores
+        -- (inicial y actual) y el debe y el haber del periodo, que tienen que ser iguales.
+        w('<tr class="spx-tot"><td colspan="2"><b>Total saldos deudores</b></td>'
+          || n(v_ind, true) || n(v_td, true) || '<td></td>' || n(v_fid, true) || '<td></td></tr>');
+        w('<tr class="spx-tot"><td colspan="2"><b>Total saldos acreedores</b></td>'
+          || n(v_ina, true) || '<td></td>' || n(v_th, true) || n(v_fia, true) || '<td></td></tr>');
+        w('<tr class="spx-tot"><td colspan="2"><b>Total balance de comprobaci&oacute;n (deudores + acreedores)</b></td>'
+          || n(v_ts, true) || n(v_td - v_th, true) || '<td></td>' || n(v_ts + v_td - v_th, true)
+          || '<td>' || case when abs(v_td - v_th) < 0.005 and abs(v_ts) < 0.005
+                            then 'Cuadra' else 'NO CUADRA' end || '</td></tr>');
     end if;
 
     w('</table>');
