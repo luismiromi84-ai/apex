@@ -187,7 +187,7 @@ begin
                     when 'COMPROBANTE' then 'N' || unistr('\00BA') || ' comp. retenci' || unistr('\00F3') || 'n'
                     when 'RETENCION_BS' then 'IVA retenido Bs'
                     when 'NETO' then 'Neto Bs'
-                    when 'ESTADO' then 'Estado'
+                    when 'TRANSACCION' then 'Tipo de transacci' || unistr('\00F3') || 'n'
                     when 'AFECTADA' then 'Documento afectado'
                     else upper(v_desc(i).col_name)
                 end) || '</th>';

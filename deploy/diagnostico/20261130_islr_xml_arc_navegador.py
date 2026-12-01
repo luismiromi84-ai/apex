@@ -8,6 +8,7 @@ sin modificar datos.
      un DetalleRetencion por linea de comprobante ISLR emitido del mes (como en la base)
   X3 formatos de cada detalle: RIF letra + 9 digitos, factura y control solo digitos, fecha DD/MM/AAAA,
      concepto de 3 digitos, monto y porcentaje con punto y 2 decimales; montos = base de la base
+  A0 la 57 tiene pestanas: la lista de comprobantes y el comprobante anual (ARC)
   A1 en Comprobantes de retencion (57), «Ver ARC» con proveedor y anio abre el ARC (58) con el
      beneficiario y el total retenido del anio como en la base
   A2 el ARC tiene «Imprimir» y «Volver a Retenciones», que regresa a la 57
@@ -170,6 +171,11 @@ try:
     nav.js('window.location.href="%s/f?p=100:57:%s"' % (aud.BASE, ses))
     nav.esperar('document.readyState === "complete" && !!window.apex && !!apex.item("P57_ARC_PROVEEDOR")', 60)
     time.sleep(2)
+    pest = str(nav.js('[...document.querySelectorAll(".apex-rds a")].map(function(a){return a.innerText.trim();}).join("|")'))
+    ok("A0 la 57 tiene pestanas: comprobantes y comprobante anual (ARC)",
+       "ARC" in pest and "Comprobantes" in pest and pest.startswith("Mostrar todo") and len(pest.split("|")) == 3, pest)
+    nav.js('[...document.querySelectorAll(".apex-rds a")].find(function(a){return /ARC/.test(a.innerText);}).click()')
+    time.sleep(1)
     nav.js('(function(){apex.item("P57_ARC_PROVEEDOR").setValue("%d"); apex.item("P57_ARC_ANIO").setValue("%d");'
            '[...document.querySelectorAll("button")].find(function(b){return b.innerText.trim()==="Ver ARC";}).click();})()' % (PROV, ANIO))
     time.sleep(4)

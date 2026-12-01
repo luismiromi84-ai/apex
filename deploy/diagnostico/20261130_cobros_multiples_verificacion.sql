@@ -12,6 +12,11 @@
 --   B5 retencion de ISLR sin concepto se rechaza (-20099)
 --   B6 anular el cobro devuelve el saldo de la factura y anula sus lineas y formas
 --   B7 una factura de otro cliente se rechaza (-20088)
+--   B8 (V6) lo que sobro queda disponible como saldo a favor del cliente
+--   B9 (V6) otro cobro paga con el saldo a favor y el disponible baja
+--   B10 (V6) no se usa mas saldo a favor del disponible (-20098)
+--   B11 (V6) no se anula el cobro cuyo saldo a favor ya se uso (-20095)
+--   B12 el recibo impreso del cobro trae sus formas y el saldo a favor
 --
 --   python deploy/conexion/importar_export.py deploy/diagnostico/20261130_cobros_multiples_verificacion.sql
 -- FALLAS=0 = EXITO.
@@ -38,6 +43,10 @@ declare
     v_islr    number;
     v_otra    number;
     v_txt     varchar2(4000);
+    v_cobro2  number;
+    v_sf      number;
+    v_disp    number;
+    v_html    clob;
 
     procedure falla(p_caso varchar2, p_detalle varchar2) is
     begin
@@ -113,6 +122,48 @@ begin
     exception when others then
         if sqlcode <> -20099 then falla('B5', sqlerrm); end if;
     end;
+
+    -- B8
+    select id_forma_pago into v_sf from forma_pago where codigo = 'SALDO_FAVOR';
+    v_disp := fn_saldo_favor_cliente(v_cli);
+    if v_disp < v_fav - 0.01 then falla('B8', 'disponible ' || v_disp || ' y el cobro dejo ' || v_fav); end if;
+
+    -- B12 (antes de anular)
+    v_html := fn_imprimir_cobro(v_cobro);
+    if v_html is null or dbms_lob.instr(v_html, 'SALDO A FAVOR') = 0 or dbms_lob.instr(v_html, 'Formas de pago') = 0 then
+        falla('B12', 'el impreso no trae formas o saldo a favor');
+    end if;
+
+    -- B9: paga 1 USD de la factura con el saldo a favor
+    pkg_cobros.prc_registrar_cobro_multiple(v_cli, trunc(sysdate),
+        '[{"id_factura":' || v_fac || ',"monto":1}]',
+        '[{"id_forma_pago":' || v_sf || ',"monto":' || to_char(round(v_tasa, 2), 'FM999999999990D00', 'nls_numeric_characters=''.,''') || '}]',
+        null, v_usr, v_cobro2);
+    if abs(fn_saldo_favor_cliente(v_cli) - (v_disp - round(v_tasa, 2))) > 0.02 then
+        falla('B9', 'el disponible quedo en ' || fn_saldo_favor_cliente(v_cli));
+    end if;
+    select count(*) into v_n from cobros_formas where id_cobro = v_cobro2 and id_cuenta is null and igtf_monto = 0;
+    if v_n <> 1 then falla('B9', 'la forma de saldo a favor tiene caja o IGTF'); end if;
+
+    -- B10
+    begin
+        pkg_cobros.prc_registrar_cobro_multiple(v_cli, trunc(sysdate),
+            '[{"id_factura":' || v_fac || ',"monto":1}]',
+            '[{"id_forma_pago":' || v_sf || ',"monto":' || to_char(round(v_disp * 10, 2), 'FM999999999990D00', 'nls_numeric_characters=''.,''') || '}]',
+            null, v_usr, v_n);
+        falla('B10', 'acepto mas saldo a favor del disponible');
+    exception when others then
+        if sqlcode <> -20098 or instr(sqlerrm, 'saldo a favor') = 0 then falla('B10', sqlerrm); end if;
+    end;
+
+    -- B11
+    begin
+        pkg_cobros.prc_anular(v_cobro, v_usr);
+        falla('B11', 'anulo el cobro cuyo saldo a favor ya se uso');
+    exception when others then
+        if sqlcode <> -20095 then falla('B11', sqlerrm); end if;
+    end;
+    pkg_cobros.prc_anular(v_cobro2, v_usr);
 
     -- B6
     pkg_cobros.prc_anular(v_cobro, v_usr);

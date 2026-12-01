@@ -118,7 +118,8 @@ begin
     end if;
 
     execute immediate
-        'select count(*) from (' || v_sql || ') where estado = ''PENDIENTE'' and nvl(retencion_bs,0) > 0'
+        -- 2026-12-01: el libro ya no lleva estado (formato del SENIAT); la factura PENDIENTE se busca por su id
+        'select count(*) from (' || v_sql || ') where ver_id = ' || v_fac || ' and nvl(retencion_bs,0) > 0'
         into v_mal;
     if v_mal = 0 then
         v_f3 := 'L13: ninguna factura PENDIENTE muestra retencion';
@@ -160,7 +161,8 @@ begin
         insert into tmp_lcv_fallas values (substrb('L6: hay notas de credito que no restan', 1, 300));
     end if;
 
-    execute immediate 'select count(*) from (' || v_sql || ') where estado = ''ANULADA'' and nvl(total_bs,0) <> 0'
+    -- 2026-12-01: la anulada se reconoce por el tipo de transaccion 03-anu
+    execute immediate 'select count(*) from (' || v_sql || ') where transaccion = ''03-anu'' and nvl(total_bs,0) <> 0'
       into v_n;
     if v_n > 0 then
         insert into tmp_lcv_fallas values (substrb('L7: hay anuladas con importe', 1, 300));

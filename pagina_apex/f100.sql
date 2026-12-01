@@ -29569,7 +29569,9 @@ wwv_flow_imp_page.create_page_plug(
  '       round(max(b.sg) * sum(nvl(b.total_bs, nvl(b.subtotal_bs,0) + nvl(b.monto_impuesto,0) * b.tasa_linea)), 2)',
  '         + round(max(b.sg) * max(b.igtf_cab), 2)',
  '         - round(max(b.sg) * max(b.retencion_bs), 2) as neto,',
- '       max(b.estado) as estado,',
+ '       -- 2026-12-01: el libro no lleva estado (formato del SENIAT): el tipo de transaccion dice si el',
+'       -- documento es registro (01-reg) o anulacion (03-anu).',
+'       case when upper(max(b.estado)) like ''ANULAD%'' then ''03-anu'' else ''01-reg'' end as transaccion,',
  '       max(b.afectada) as afectada',
  '  from base b',
  ' group by b.libro, b.id_doc, b.fecha_emision, b.rif, b.razon_social, b.tipo_documento,',
@@ -29870,12 +29872,10 @@ wwv_flow_imp_page.create_worksheet_column(
 );
 wwv_flow_imp_page.create_worksheet_column(
  p_id=>wwv_flow_imp.id(43000000000000734)
-,p_db_column_name=>'ESTADO'
+,p_db_column_name=>'TRANSACCION'
 ,p_display_order=>230
 ,p_column_identifier=>'W'
-,p_column_label=>'Estado'
-,p_column_html_expression=>wwv_flow_string.join(wwv_flow_t_varchar2(
-'<span class="status-badge status-#ESTADO#"><span class="status-dot"></span>#ESTADO#</span>'))
+,p_column_label=>unistr('Tipo de transacci\00F3n')
 ,p_column_type=>'STRING'
 ,p_column_alignment=>'CENTER'
 ,p_use_as_row_header=>'N'
@@ -30008,7 +30008,9 @@ wwv_flow_imp_page.create_page_plug(
  '       round(max(b.sg) * sum(case when nvl(b.porcentaje_impuesto,0) not in (0,8,16)',
  '                                   then nvl(b.monto_impuesto,0) * b.tasa_linea else 0 end), 2) as otras_iva,',
  '       round(max(b.sg) * sum(nvl(b.total_bs, nvl(b.subtotal_bs,0) + nvl(b.monto_impuesto,0) * b.tasa_linea)), 2) as total_bs,',
- '       max(b.estado) as estado,',
+ '       -- 2026-12-01: el libro no lleva estado (formato del SENIAT): el tipo de transaccion dice si el',
+'       -- documento es registro (01-reg) o anulacion (03-anu).',
+'       case when upper(max(b.estado)) like ''ANULAD%'' then ''03-anu'' else ''01-reg'' end as transaccion,',
  '       max(b.afectada) as afectada',
  '  from base b',
  ' group by b.libro, b.id_doc, b.fecha_emision, b.rif, b.razon_social, b.tipo_documento,',
@@ -30260,12 +30262,10 @@ wwv_flow_imp_page.create_worksheet_column(
 );
 wwv_flow_imp_page.create_worksheet_column(
  p_id=>wwv_flow_imp.id(43000000000000760)
-,p_db_column_name=>'ESTADO'
+,p_db_column_name=>'TRANSACCION'
 ,p_display_order=>190
 ,p_column_identifier=>'S'
-,p_column_label=>'Estado'
-,p_column_html_expression=>wwv_flow_string.join(wwv_flow_t_varchar2(
-'<span class="status-badge status-#ESTADO#"><span class="status-dot"></span>#ESTADO#</span>'))
+,p_column_label=>unistr('Tipo de transacci\00F3n')
 ,p_column_type=>'STRING'
 ,p_column_alignment=>'CENTER'
 ,p_use_as_row_header=>'N'
@@ -37682,27 +37682,21 @@ wwv_flow_imp_page.create_page_plug(
 '        return to_char(nvl(p_val, 0), ''FM999G999G999G999G990D00'', v_nls);',
 '    end;',
 'begin',
-'    -- Lo que el dueno puede accionar hoy: cuanto se cobro este mes, cuanto IGTF',
-'    -- hay por enterar y cuantos recibos siguen sin conciliar con el banco.',
-'    -- MONTO_BS es el equivalente en bolivares que ya guarda el recibo; si',
-'    -- viniera nulo se deriva con la tasa del propio cobro.',
-'    select count(*),',
-'           count(case when estado = ''ACTIVO''',
-'                       and trunc(fecha_cobro, ''MM'') = trunc(sysdate, ''MM'') then 1 end),',
-'           nvl(sum(case when estado = ''ACTIVO''',
-'                         and trunc(fecha_cobro, ''MM'') = trunc(sysdate, ''MM'')',
-'                        then nvl(monto_bs, monto_cobrado * nvl(tipo_cambio, 1)) end), 0),',
-'           nvl(sum(case when estado = ''ACTIVO''',
-'                         and trunc(fecha_cobro, ''MM'') = trunc(sysdate, ''MM'')',
-'                        then nvl(igtf_bs, 0) end), 0),',
-'           count(case when estado = ''ACTIVO'' and conciliado = ''N'' then 1 end)',
+'    -- 2026-12-01 (V14): los indicadores salen de los cobros y de sus formas (el dinero que entra).',
+'    select (select count(*) from cobros where id_empresa = v_emp),',
+'           (select count(*) from cobros where id_empresa = v_emp and estado = ''ACTIVO''',
+'               and trunc(fecha_cobro, ''MM'') = trunc(sysdate, ''MM'')),',
+'           (select nvl(sum(f.monto_bs + f.igtf_bs), 0) from cobros_formas f join cobros c on c.id_cobro = f.id_cobro',
+'             where c.id_empresa = v_emp and f.estado = ''ACTIVO'' and trunc(c.fecha_cobro, ''MM'') = trunc(sysdate, ''MM'')),',
+'           (select nvl(sum(f.igtf_bs), 0) from cobros_formas f join cobros c on c.id_cobro = f.id_cobro',
+'             where c.id_empresa = v_emp and f.estado = ''ACTIVO'' and trunc(c.fecha_cobro, ''MM'') = trunc(sysdate, ''MM'')),',
+'           (select count(*) from cobros_formas f where f.id_empresa = v_emp and f.estado = ''ACTIVO'' and f.conciliado = ''N'')',
 '      into v_tot, v_n, v_bs, v_igtf, v_sinc',
-'      from recibos',
-'     where id_empresa = v_emp;',
+'      from dual;',
 '',
 '    v_html := ''<div class="spx-kpis">''',
 '        || ''<div class="spx-card spx-card--ok">''',
-'        || ''<div class="spx-card-lbl">Recibos del mes</div>''',
+'        || ''<div class="spx-card-lbl">Cobros del mes</div>''',
 '        || ''<div class="spx-card-val">'' || f_n(v_n) || ''</div>''',
 '        || ''<div class="spx-card-sub">emitidos este mes</div></div>'';',
 '',
@@ -37738,6 +37732,8 @@ wwv_flow_imp_page.create_page_plug(
 ,p_query_type=>'SQL'
 ,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
 'select r.id_recibo,',
+'       -- 2026-12-01 (V14): el cobro al que pertenece la linea (un cobro puede abonar varias facturas)',
+'       (select co.numero from cobros co where co.id_cobro = r.id_cobro) as cobro,',
 '       f.folio_factura,',
 '       f.tipo_documento,',
 '       c.razon_social as cliente,',
@@ -37752,12 +37748,17 @@ wwv_flow_imp_page.create_page_plug(
 '       r.referencia,',
 '       (select cf.nombre from cuentas_fondos cf where cf.id_cuenta = r.id_cuenta) as cuenta,',
 '       -- El rotulo lleva tilde (unistr); el filtro y el chip siguen con S/N.',
-'       case r.conciliado when ''S'' then ''S'' || to_char(unistr(''\00ED'')) else ''No'' end as conciliado,',
-'       case r.conciliado when ''S'' then ''Si'' else ''No'' end as conciliado_clase,',
+'       case r.conc_cobro when ''S'' then ''S'' || to_char(unistr(''\00ED'')) else ''No'' end as conciliado,',
+'       case r.conc_cobro when ''S'' then ''Si'' else ''No'' end as conciliado_clase,',
 '       -- El recibo vivo se muestra como EMITIDO; en la base el estado es ACTIVO',
 '       -- (el CHECK de RECIBOS solo admite ACTIVO y ANULADO).',
 '       case r.estado when ''ACTIVO'' then ''EMITIDO'' else r.estado end as estado',
-'  from recibos r',
+'  -- conciliado = todas las formas del cobro conciliadas (la conciliacion vive en COBROS_FORMAS)',
+'  -- sin formas (recibo sin cobro) el case da NULL y vale el conciliado del propio recibo',
+'  from (select x.*, nvl((select case when min(cf.conciliado) = ''S'' then ''S'' when count(*) > 0 then ''N'' end',
+'                           from cobros_formas cf where cf.id_cobro = x.id_cobro and cf.estado = x.estado),',
+'                        x.conciliado) as conc_cobro',
+'          from recibos x) r',
 '  join facturas f on f.id_factura = r.id_factura',
 '  left join clientes c on c.id_cliente = f.id_cliente',
 '  left join forma_pago fp on fp.id_forma_pago = r.id_forma_pago',
@@ -37767,10 +37768,11 @@ wwv_flow_imp_page.create_page_plug(
 '   and (:P24_HASTA is null or r.fecha_cobro <= to_date(:P24_HASTA, ''DD/MM/YYYY''))',
 '   and (nvl(:P24_ESTADO, ''TODOS'') = ''TODOS'' or r.estado = :P24_ESTADO)',
 '   and (nvl(:P24_CONCILIADO, ''TODOS'') = ''TODOS''',
-'        or r.conciliado = case when :P24_CONCILIADO = ''SI'' then ''S'' else ''N'' end)',
+'        or r.conc_cobro = case when :P24_CONCILIADO = ''SI'' then ''S'' else ''N'' end)',
 '   and (nvl(:P24_BUSCAR, ''#'') = ''#''',
 '         or upper(nvl(r.referencia, ''#'')) like ''%'' || upper(:P24_BUSCAR) || ''%''',
 '         or upper(f.folio_factura) like ''%'' || upper(:P24_BUSCAR) || ''%''',
+'         or upper(nvl((select co.numero from cobros co where co.id_cobro = r.id_cobro), ''#'')) like ''%'' || upper(:P24_BUSCAR) || ''%''',
 '         or upper(nvl(f.nro_control, ''#'')) like ''%'' || upper(:P24_BUSCAR) || ''%''',
 '         or upper(nvl(c.rif, ''#'')) like ''%'' || upper(:P24_BUSCAR) || ''%''',
 '         or upper(nvl(c.razon_social, ''#'')) like ''%'' || upper(:P24_BUSCAR) || ''%'')',
@@ -37803,6 +37805,17 @@ wwv_flow_imp_page.create_worksheet_column(
 ,p_column_type=>'NUMBER'
 ,p_column_alignment=>'CENTER'
 ,p_use_as_row_header=>'N'
+);
+wwv_flow_imp_page.create_worksheet_column(
+ p_id=>wwv_flow_imp.id(43000000000002590)
+,p_db_column_name=>'COBRO'
+,p_display_order=>15
+,p_column_identifier=>'ZD'
+,p_column_label=>'Cobro'
+,p_column_type=>'STRING'
+,p_column_alignment=>'CENTER'
+,p_use_as_row_header=>'N'
+,p_available_clientside=>'N'
 );
 wwv_flow_imp_page.create_worksheet_column(
  p_id=>wwv_flow_imp.id(43000000000000902)
@@ -37995,7 +38008,7 @@ wwv_flow_imp_page.create_worksheet_rpt(
 ,p_report_alias=>'primary'
 ,p_status=>'PUBLIC'
 ,p_is_default=>'Y'
-,p_report_columns=>'ID_RECIBO:FOLIO_FACTURA:TIPO_DOCUMENTO:CLIENTE:RIF:FECHA_COBRO:FORMA_PAGO:COD_MONEDA:MONTO_COBRADO:IGTF_MONTO:RETENCION_IVA_BS:MONTO_NETO:REFERENCIA:CUENTA:CONCILIADO:ESTADO'
+,p_report_columns=>'ID_RECIBO:COBRO:FOLIO_FACTURA:TIPO_DOCUMENTO:CLIENTE:RIF:FECHA_COBRO:FORMA_PAGO:COD_MONEDA:MONTO_COBRADO:IGTF_MONTO:RETENCION_IVA_BS:MONTO_NETO:REFERENCIA:CUENTA:CONCILIADO:ESTADO'
 );
 
 wwv_flow_imp_page.create_page_button(
@@ -38522,7 +38535,7 @@ wwv_flow_imp_page.create_page_item(
 ,p_lov=>wwv_flow_string.join(wwv_flow_t_varchar2(
 'select descripcion || case when nvl(requiere_ref, ''N'') = ''Y'' then '' (ref.)'' else '''' end',
 '       as display_value, id_forma_pago as return_value',
-'  from forma_pago where activo = ''Y'' order by descripcion'))
+'  from forma_pago where activo = ''Y'' and codigo <> ''SALDO_FAVOR'' order by descripcion'))
 ,p_lov_display_null=>'YES'
 ,p_lov_null_text=>'-- Seleccione --'
 ,p_cSize=>30
@@ -50768,20 +50781,11 @@ wwv_flow_imp_page.create_page_process(
 'end;'))
 ,p_process_clob_language=>'PLSQL'
 );
-wwv_flow_imp_page.create_page_plug(
- p_id=>wwv_flow_imp.id(4300000000002542)
-,p_plug_name=>'Filtros'
-,p_static_id=>'retenciones-filtros'
-,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
-,p_plug_template=>4073835273271169698
-,p_plug_display_sequence=>10
-,p_plug_item_display_point=>'ABOVE'
-);
 wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(4300000000002543)
 ,p_name=>'P57_DESDE'
 ,p_item_sequence=>10
-,p_item_plug_id=>wwv_flow_imp.id(4300000000002542)
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002547)
 ,p_prompt=>'Desde'
 ,p_display_as=>'NATIVE_DATE_PICKER_APEX'
 ,p_item_default_type=>'SQL_QUERY'
@@ -50805,7 +50809,7 @@ wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(4300000000002544)
 ,p_name=>'P57_HASTA'
 ,p_item_sequence=>20
-,p_item_plug_id=>wwv_flow_imp.id(4300000000002542)
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002547)
 ,p_prompt=>'Hasta'
 ,p_display_as=>'NATIVE_DATE_PICKER_APEX'
 ,p_item_default_type=>'SQL_QUERY'
@@ -50829,7 +50833,7 @@ wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(4300000000002545)
 ,p_name=>'P57_TIPO'
 ,p_item_sequence=>30
-,p_item_plug_id=>wwv_flow_imp.id(4300000000002542)
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002547)
 ,p_prompt=>'Tipo'
 ,p_display_as=>'NATIVE_SELECT_LIST'
 ,p_lov=>'STATIC2:Todas;TODAS,IVA;IVA,ISLR;ISLR'
@@ -50846,7 +50850,7 @@ wwv_flow_imp_page.create_page_item(
 wwv_flow_imp_page.create_page_button(
  p_id=>wwv_flow_imp.id(4300000000002546)
 ,p_button_sequence=>40
-,p_button_plug_id=>wwv_flow_imp.id(4300000000002542)
+,p_button_plug_id=>wwv_flow_imp.id(4300000000002547)
 ,p_button_name=>'BTN_VER_RETENCIONES'
 ,p_static_id=>'btn-ver-retenciones'
 ,p_button_action=>'SUBMIT'
@@ -50856,6 +50860,14 @@ wwv_flow_imp_page.create_page_button(
 ,p_button_image_alt=>'Ver'
 ,p_icon_css_classes=>'fa-search'
 ,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002591)
+,p_plug_name=>'Retenciones'
+,p_static_id=>'pestanas-57'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>5
+,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(4300000000002547)
@@ -50924,6 +50936,7 @@ wwv_flow_imp_page.create_page_plug(
 ,p_lazy_loading=>false
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002566)
@@ -50933,6 +50946,7 @@ wwv_flow_imp_page.create_page_plug(
 ,p_plug_template=>4073835273271169698
 ,p_plug_display_sequence=>30
 ,p_plug_item_display_point=>'ABOVE'
+,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(43000000000002567)
@@ -51176,6 +51190,15 @@ wwv_flow_imp_page.create_page(
 '    return tr;',
 '}',
 'function spxQuitar(b) { b.closest(''tr'').remove(); spxCalc(); }',
+'/* V6: el saldo a favor se usa en bolivares y sin IGTF. */',
+'function spxFavor(sel) {',
+'    var o = sel.options[sel.selectedIndex], tr = sel.closest(''tr'');',
+'    if (o && o.getAttribute(''data-favor'') === ''S'') {',
+'        tr.querySelector(''.spx-fmon'').value = ''VES''; tr.querySelector(''.spx-ftasa'').value = ''1'';',
+'        tr.querySelector(''.spx-figtf'').value = ''N'';',
+'    }',
+'    spxCalc();',
+'}',
 '/* Lo escrito en facturas y formas se guarda en dos items (JSON) antes de enviar la pagina. */',
 'function spxSerializa() {',
 '    var docs = [], formas = [];',
@@ -51473,8 +51496,17 @@ wwv_flow_imp_page.create_page_plug(
 '     where e.id_empresa = v_emp;',
 '    v_mon := ''<option value="'' || v_loc || ''">'' || v_loc || ''</option><option value="USD">USD</option>''',
 '             || ''<option value="EUR">EUR</option>'';',
-'    for f in (select id_forma_pago, descripcion, genera_igtf from forma_pago where activo = ''Y'' order by descripcion) loop',
+'    for f in (select id_forma_pago, descripcion, genera_igtf from forma_pago',
+'               where activo = ''Y'' and codigo <> ''SALDO_FAVOR'' order by descripcion) loop',
 '        v_fp := v_fp || ''<option value="'' || f.id_forma_pago || ''">'' || sys.htf.escape_sc(f.descripcion) || ''</option>'';',
+'    end loop;',
+'    -- V6 (2026-12-01): el saldo a favor del cliente, si tiene, con el disponible en el rotulo',
+'    for f in (select id_forma_pago from forma_pago where codigo = ''SALDO_FAVOR'' and activo = ''Y'') loop',
+'        if nullif(fn_clean_num(:P59_ID_CLIENTE), 0) is not null',
+'           and fn_saldo_favor_cliente(fn_clean_num(:P59_ID_CLIENTE)) > 0 then',
+'            v_fp := v_fp || ''<option value="'' || f.id_forma_pago || ''" data-favor="S">Saldo a favor (disponible Bs ''',
+'                || to_char(fn_saldo_favor_cliente(fn_clean_num(:P59_ID_CLIENTE)), ''FM999G999G999G990D00'') || '')</option>'';',
+'        end if;',
 '    end loop;',
 '    for c in (select id_cuenta, nombre, cod_moneda from cuentas_fondos where id_empresa = v_emp and estado = ''ACTIVO''',
 '               order by case es_principal when ''S'' then 0 else 1 end, nombre) loop',
@@ -51488,7 +51520,7 @@ wwv_flow_imp_page.create_page_plug(
 '        || ''<table class="spx-cc"><thead><tr><th>Forma de pago</th><th>Moneda</th><th>Tasa (Bs)</th><th>Monto</th>''',
 '        || ''<th>IGTF</th><th>Caja o banco</th><th>Referencia</th><th></th></tr></thead><tbody id="spx-formas"></tbody></table>''',
 '        || ''<template id="spx-forma-tpl"><tr class="spx-forma">''',
-'        || ''<td><select class="spx-fforma">'' || v_fp || ''</select></td>''',
+'        || ''<td><select class="spx-fforma" onchange="spxFavor(this)">'' || v_fp || ''</select></td>''',
 '        || ''<td><select class="spx-fmon" onchange="spxMoneda(this)">'' || v_mon || ''</select></td>''',
 '        || ''<td><input class="spx-ftasa spx-in num" inputmode="decimal" oninput="spxCalc()"></td>''',
 '        || ''<td><input class="spx-fmonto spx-in num" inputmode="decimal" oninput="spxCalc()"></td>''',
