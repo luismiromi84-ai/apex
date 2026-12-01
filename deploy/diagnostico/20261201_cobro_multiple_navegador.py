@@ -7,6 +7,7 @@ los borra todos, junto con el cobro, y devuelve el contador de folios COBRO al m
 
   W0 el registro va en una sola pantalla (facturas, formas de cobro y resumen con Guardar)
   W6 la retencion de IVA viene sola desde la factura (Todo, proporcional y correccion a mano)\n  W7 con una sola forma de cobro, su monto se propone solo (abono - retenciones)
+  W8 tras un cobro parcial, Todo trae el saldo con la retencion que falta
   W1 al elegir el cliente se listan sus dos facturas por cobrar
   W2 el resumen en vivo: F1 todo (1.160) + F2 300 con 10 Bs de ISLR; formas 1.200 + 300 Bs -> sobran 50
   W3 si falta dinero, el cobro se rechaza diciendo cuanto falta y lo escrito se conserva
@@ -218,6 +219,32 @@ try:
     manual_f = nav.js('document.querySelector("#spx-formas .spx-fmonto").value')
     ok("W7 una sola forma de cobro: el monto se propone solo (666,00, cuadra) y lo escrito a mano se respeta",
        sug == "666,00" and cuad == "Cuadra" and manual_f == "100", (sug, cuad, manual_f))
+    # W8 (2026-12-01): cobro PARCIAL y despues «Todo» sobre lo que queda. Los cobros reescriben
+    # FACTURAS.RETENCION_IVA_BS con lo ya retenido; la retencion pendiente se calcula desde las lineas
+    # (72 de la F3 menos los 36 ya retenidos = 36) y el comprobante de la factura no se repite.
+    salida = cur.var(int)
+    cur.execute("""declare v_c number; begin
+        pkg_cobros.prc_registrar_cobro_multiple(:cli, trunc(sysdate),
+            '[{"id_factura":' || :f3 || ',"monto":348,"ret_iva":36,"comp_iva":"20261200000008"}]',
+            '[{"moneda":"VES","monto":312}]', null, :u, v_c); :out := v_c; end;""",
+                cli=CLI, f3=F3, u=USUARIO, out=salida)
+    con.commit()
+    cur.execute("select retencion_iva_bs, fn_saldo_factura(id_factura) from facturas where id_factura = :f", f=F3)
+    ret_f, saldo_f = cur.fetchone()
+    nav.js('window.location.href="%s/f?p=100:59:%s"' % (aud.BASE, ses))
+    nav.esperar('document.readyState === "complete" && !!window.apex && !!apex.item("P59_ID_CLIENTE")', 60)
+    time.sleep(2)
+    nav.js('apex.item("P59_ID_CLIENTE").setValue("%d");' % CLI)
+    time.sleep(5)
+    nav.esperar(SEL, 60)
+    time.sleep(1)
+    nav.js('spxTodo(%s.querySelector("button"))' % SEL)
+    ab8 = nav.js('%s.querySelector(".spx-abono").value' % SEL)
+    ri8 = nav.js('%s.querySelector(".spx-riva").value' % SEL)
+    ci8 = nav.js('%s.querySelector(".spx-civa").value' % SEL)
+    ok("W8 tras un cobro parcial, Todo trae el saldo (348,00) con la retencion que falta (36,00) y sin repetir el comprobante",
+       float(ret_f) == 36 and float(saldo_f) == 348 and ab8 == "348,00" and ri8 == "36,00" and ci8 == "",
+       (ret_f, saldo_f, ab8, ri8, ci8))
 finally:
     if nav:
         nav.cerrar()

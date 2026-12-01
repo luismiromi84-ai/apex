@@ -1,0 +1,2 @@
+2026-12-01 retencion de IVA pendiente tras cobro parcial
+import 127 OK; post 4/4; cobro_multiple_navegador W0-W8 FALLAS=0
