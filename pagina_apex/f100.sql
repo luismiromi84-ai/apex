@@ -29243,13 +29243,13 @@ wwv_flow_imp_page.create_page(
 '/* Libros del SENIAT: el RIF, los folios y las cifras no se parten (la tabla se desplaza). */',
 '#R43000000000000710 td, #R43000000000002611 td { white-space: nowrap; }',
 '/* Resumen del SENIAT al pie del libro (2026-12-01): tablas de fn_libro_seniat. */',
-'#R43000000000000730 table.res { border-collapse: collapse; margin: 0 0 14px 0; font-size: 0.85rem; }',
-'#R43000000000000730 table.res th { background: #eaf3fb; color: #0b4f7c; padding: 6px 10px; text-align: right; }',
-'#R43000000000000730 table.res td { padding: 5px 10px; border-bottom: 1px solid #eef2f5; text-align: right;',
+'.spx-res-libro table.res { border-collapse: collapse; margin: 0 0 14px 0; font-size: 0.85rem; }',
+'.spx-res-libro table.res th { background: #eaf3fb; color: #0b4f7c; padding: 6px 10px; text-align: right; }',
+'.spx-res-libro table.res td { padding: 5px 10px; border-bottom: 1px solid #eef2f5; text-align: right;',
 '    font-variant-numeric: tabular-nums; white-space: nowrap; }',
-'#R43000000000000730 table.res th:first-child, #R43000000000000730 table.res td:first-child { text-align: left; min-width: 340px; }',
-'#R43000000000000730 table.res tr.tot td { font-weight: 700; border-top: 2px solid #94a3b8; }',
-'#R43000000000000730 p.aviso { background: #fef3c7; color: #92400e; border-left: 4px solid #d97706;',
+'.spx-res-libro table.res th:first-child, .spx-res-libro table.res td:first-child { text-align: left; min-width: 340px; }',
+'.spx-res-libro table.res tr.tot td { font-weight: 700; border-top: 2px solid #94a3b8; }',
+'.spx-res-libro p.aviso { background: #fef3c7; color: #92400e; border-left: 4px solid #d97706;',
 '    border-radius: 6px; padding: 8px 12px; margin: 0 0 12px 0; }',
 '/* Insignias de estado (mismas de la lista de facturas) */',
 '.status-badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.8rem; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }',
@@ -29482,12 +29482,53 @@ wwv_flow_imp_page.create_page_da_action(
   'js_code', 'apex.submit({request:"APLICAR", showWait:true});')).to_clob
 );
 wwv_flow_imp_page.create_page_plug(
- p_id=>wwv_flow_imp.id(43000000000000710)
+ p_id=>wwv_flow_imp.id(43000000000002634)
+,p_plug_name=>'Libros'
+,p_static_id=>'libro-pestanas'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>19
+,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
+,p_plug_display_condition_type=>'EXPRESSION'
+,p_plug_display_when_condition=>'(select e.cod_pais from empresas e where e.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA)) = ''VE'''
+,p_plug_display_when_cond2=>'SQL'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'include_show_all', 'N',
+  'rds_mode', 'STANDARD',
+  'remember_selection', 'NO')).to_clob
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002635)
 ,p_plug_name=>'Libro de ventas'
+,p_static_id=>'libro-ventas-pestana'
+,p_region_template_options=>'#DEFAULT#:t-Region--hideHeader js-addHiddenHeadingRoleDesc:t-Region--noBorder:t-Region--noPadding'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>20
+,p_include_in_reg_disp_sel_yn=>'Y'
+,p_plug_display_condition_type=>'EXPRESSION'
+,p_plug_display_when_condition=>'(select e.cod_pais from empresas e where e.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA)) = ''VE'' and nvl(:P18_LIBRO, ''TODOS'') in (''TODOS'', ''VENTAS'')'
+,p_plug_display_when_cond2=>'SQL'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002636)
+,p_plug_name=>'Libro de compras'
+,p_static_id=>'libro-compras-pestana'
+,p_region_template_options=>'#DEFAULT#:t-Region--hideHeader js-addHiddenHeadingRoleDesc:t-Region--noBorder:t-Region--noPadding'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>22
+,p_include_in_reg_disp_sel_yn=>'Y'
+,p_plug_display_condition_type=>'EXPRESSION'
+,p_plug_display_when_condition=>'(select e.cod_pais from empresas e where e.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA)) = ''VE'' and nvl(:P18_LIBRO, ''TODOS'') in (''TODOS'', ''COMPRAS'')'
+,p_plug_display_when_cond2=>'SQL'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000000710)
+,p_parent_plug_id=>wwv_flow_imp.id(43000000000002635)
+,p_plug_display_point=>'SUB_REGIONS'
+,p_plug_name=>'Documentos del libro de ventas'
 ,p_static_id=>'libro-ve'
 ,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
 ,p_plug_template=>4073835273271169698
-,p_plug_display_sequence=>20
+,p_plug_display_sequence=>10
 ,p_plug_display_condition_type=>'EXPRESSION'
 ,p_plug_display_when_condition=>'(select e.cod_pais from empresas e where e.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA)) = ''VE'' and nvl(:P18_LIBRO, ''TODOS'') in (''TODOS'', ''VENTAS'')'
 ,p_plug_display_when_cond2=>'SQL'
@@ -29755,11 +29796,13 @@ wwv_flow_imp_page.create_worksheet_column(
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002611)
-,p_plug_name=>'Libro de compras'
+,p_parent_plug_id=>wwv_flow_imp.id(43000000000002636)
+,p_plug_display_point=>'SUB_REGIONS'
+,p_plug_name=>'Documentos del libro de compras'
 ,p_static_id=>'libro-compras'
 ,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
 ,p_plug_template=>4073835273271169698
-,p_plug_display_sequence=>22
+,p_plug_display_sequence=>10
 ,p_plug_display_condition_type=>'EXPRESSION'
 ,p_plug_display_when_condition=>'(select e.cod_pais from empresas e where e.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA)) = ''VE'' and nvl(:P18_LIBRO, ''TODOS'') in (''TODOS'', ''COMPRAS'')'
 ,p_plug_display_when_cond2=>'SQL'
@@ -30417,11 +30460,14 @@ wwv_flow_imp_page.create_worksheet_column(
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000000730)
-,p_plug_name=>'Resumen del libro'
+,p_parent_plug_id=>wwv_flow_imp.id(43000000000002635)
+,p_plug_display_point=>'SUB_REGIONS'
+,p_plug_name=>'Resumen del libro de ventas'
 ,p_static_id=>'libro-ve-totales'
 ,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
 ,p_plug_template=>4073835273271169698
-,p_plug_display_sequence=>25
+,p_plug_display_sequence=>20
+,p_region_css_classes=>'spx-res-libro'
 ,p_plug_display_condition_type=>'EXPRESSION'
 ,p_plug_display_when_condition=>'(select e.cod_pais from empresas e where e.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA)) = ''VE'''
 ,p_plug_display_when_cond2=>'SQL'
@@ -30435,7 +30481,36 @@ wwv_flow_imp_page.create_page_plug(
 '    if not fn_usuario_empresa_valida(:APP_USER, v_emp) then',
 '        return null;',
 '    end if;',
-'    return fn_libro_seniat(nvl(:P18_LIBRO, ''TODOS''), to_number(:P18_MES), to_number(:P18_ANIO), v_emp,',
+'    return fn_libro_seniat(''VENTAS'', to_number(:P18_MES), to_number(:P18_ANIO), v_emp,',
+'                           nvl(:P18_PERIODO, ''MES''), ''S'', ''RESUMEN'');   -- S: cifras 1.234,56',
+'end;'))
+,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
+,p_function_body_language=>'PLSQL'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002637)
+,p_parent_plug_id=>wwv_flow_imp.id(43000000000002636)
+,p_plug_display_point=>'SUB_REGIONS'
+,p_plug_name=>'Resumen del libro de compras'
+,p_static_id=>'libro-compras-resumen'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>20
+,p_region_css_classes=>'spx-res-libro'
+,p_plug_display_condition_type=>'EXPRESSION'
+,p_plug_display_when_condition=>'(select e.cod_pais from empresas e where e.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA)) = ''VE'''
+,p_plug_display_when_cond2=>'SQL'
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'-- 2026-12-01: el resumen del SENIAT al pie del libro (debitos y creditos fiscales por alicuota,',
+'-- IVA retenido e IGTF), el mismo que sale en el Excel y el PDF.',
+'declare',
+'    v_emp number := nvl(nullif(fn_clean_num(:P18_ID_EMPRESA), 0), fn_clean_num(:F_EMPRESA_ACTIVA));',
+'begin',
+'    if not fn_usuario_empresa_valida(:APP_USER, v_emp) then',
+'        return null;',
+'    end if;',
+'    return fn_libro_seniat(''COMPRAS'', to_number(:P18_MES), to_number(:P18_ANIO), v_emp,',
 '                           nvl(:P18_PERIODO, ''MES''), ''S'', ''RESUMEN'');   -- S: cifras 1.234,56',
 'end;'))
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
@@ -51285,9 +51360,25 @@ wwv_flow_imp_page.create_page(
 '    if (e) { e.textContent = spxFmt(Math.abs(d)); e.className = d < -0.01 ? ''mal'' : ''ok''; }',
 '    if (t) { t.textContent = d < -0.01 ? ''Falta'' : (d > 0.01 ? ''Sobra (saldo a favor del cliente)'' : ''Cuadra''); }',
 '}',
+'// Retencion de IVA automatica (2026-12-01): la pendiente de la factura, en proporcion a lo que se abona.',
+'// Si el usuario la corrige a mano (data-manual) ya no se toca.',
+'function spxAuto(tr) {',
+'    var rp = parseFloat(tr.getAttribute(''data-rpend'')) || 0;',
+'    var ri = tr.querySelector(''.spx-riva'');',
+'    if (rp <= 0 || ri.getAttribute(''data-manual'') === ''1'') { return; }',
+'    var sal = parseFloat(tr.getAttribute(''data-saldo'')) || 0;',
+'    var ab = spxN(tr.querySelector(''.spx-abono'').value);',
+'    var fr = sal > 0 ? Math.min(ab / sal, 1) : 0;',
+'    ri.value = fr > 0 ? spxFmt(spxR2(rp * fr)) : '''';',
+'    var c = tr.querySelector(''.spx-civa'');',
+'    if (c && !c.value && fr > 0) { c.value = tr.getAttribute(''data-comp'') || ''''; }',
+'}',
+'function spxAbono(inp) { spxAuto(inp.closest(''tr'')); spxCalc(); }',
+'function spxManual(inp) { inp.setAttribute(''data-manual'', ''1''); spxCalc(); }',
 'function spxTodo(b) {',
 '    var tr = b.closest(''tr'');',
 '    tr.querySelector(''.spx-abono'').value = spxFmt(parseFloat(tr.getAttribute(''data-saldo'')));',
+'    spxAuto(tr);',
 '    spxCalc();',
 '}',
 'function spxMoneda(sel) {',
@@ -51351,7 +51442,7 @@ wwv_flow_imp_page.create_page(
 '    docs.forEach(function (d) {',
 '        var tr = document.querySelector(''tr.spx-doc[data-id="'' + d.id_factura + ''"]''); if (!tr) { return; }',
 '        if (d.monto) { tr.querySelector(''.spx-abono'').value = spxFmt(d.monto); }',
-'        if (d.ret_iva) { tr.querySelector(''.spx-riva'').value = spxFmt(d.ret_iva); }',
+'        if (d.ret_iva) { tr.querySelector(''.spx-riva'').value = spxFmt(d.ret_iva); tr.querySelector(''.spx-riva'').setAttribute(''data-manual'', ''1''); }',
 '        tr.querySelector(''.spx-civa'').value = d.comp_iva || '''';',
 '        if (d.ret_islr) { tr.querySelector(''.spx-rislr'').value = spxFmt(d.ret_islr); }',
 '        tr.querySelector(''.spx-concepto'').value = d.id_concepto_islr || '''';',
@@ -51562,11 +51653,16 @@ wwv_flow_imp_page.create_page_plug(
 '                 || substr(c.actividad, 1, 40)) || ''</option>'';',
 '    end loop;',
 '    v_html := ''<p class="spx-ayuda">Escribe lo que se abona a cada factura en su moneda (las retenciones''',
-'        || '' van incluidas). Si el cliente retuvo, escribe la retencion en bolivares y su comprobante.</p>''',
+'        || '' van incluidas). La retencion de IVA se calcula sola con la de la factura (puedes corregirla): escribe su comprobante. ''',
+'        || ''Si el cliente retuvo ISLR, escribe la retencion en bolivares, su concepto y su comprobante.</p>''',
 '        || ''<table class="spx-cc"><thead><tr><th>Factura</th><th>Fecha</th><th>Moneda</th><th class="num">Saldo</th>''',
 '        || ''<th>Abono</th><th>Ret. IVA (Bs)</th><th>Comprobante IVA</th><th>Ret. ISLR (Bs)</th><th>Concepto ISLR</th>''',
 '        || ''<th>Comprobante ISLR</th></tr></thead><tbody>'';',
-'    for r in (select f.id_factura, f.folio_factura, f.fecha_emision, f.cod_moneda, fn_saldo_factura(f.id_factura) saldo',
+'    for r in (select f.id_factura, f.folio_factura, f.fecha_emision, f.cod_moneda, fn_saldo_factura(f.id_factura) saldo,',
+'                     -- retencion de IVA de la factura (en Bs, calculada al emitirla) menos lo ya retenido en cobros',
+'                     greatest(nvl(f.retencion_iva_bs, 0) - nvl((select sum(x.retencion_iva_bs) from recibos x',
+'                        where x.id_factura = f.id_factura and x.estado = ''ACTIVO''), 0), 0) rpend,',
+'                     f.nro_comprobante_retencion comp',
 '                from facturas f',
 '               where f.id_empresa = v_emp and f.id_cliente = v_cli and f.tipo_documento = ''FAC''',
 '                 and f.estado in (''TIMBRADA'', ''PARCIAL'') and fn_saldo_factura(f.id_factura) > 0.01',
@@ -51574,12 +51670,13 @@ wwv_flow_imp_page.create_page_plug(
 '        v_n := v_n + 1;',
 '        v_tasa := case when r.cod_moneda in (''VES'', ''BS'') then 1 else fn_tasa_ves(v_f, r.cod_moneda) end;',
 '        v_html := v_html || ''<tr class="spx-doc" data-id="'' || r.id_factura || ''" data-tasa="'' || d(v_tasa)',
-'            || ''" data-saldo="'' || d(r.saldo) || ''"><td><b>'' || sys.htf.escape_sc(r.folio_factura) || ''</b></td><td>''',
+'            || ''" data-saldo="'' || d(r.saldo) || ''" data-rpend="'' || d(r.rpend) || ''" data-comp="''',
+'            || sys.htf.escape_sc(r.comp) || ''"><td><b>'' || sys.htf.escape_sc(r.folio_factura) || ''</b></td><td>''',
 '            || to_char(r.fecha_emision, ''DD/MM/YYYY'') || ''</td><td>'' || r.cod_moneda || ''</td><td class="num">''',
 '            || to_char(r.saldo, ''FM999G999G999G990D00'') || ''</td>''',
-'            || ''<td><input class="spx-abono spx-in num" inputmode="decimal" oninput="spxCalc()"> ''',
+'            || ''<td><input class="spx-abono spx-in num" inputmode="decimal" oninput="spxAbono(this)"> ''',
 '            || ''<button type="button" class="spx-btn" onclick="spxTodo(this)">Todo</button></td>''',
-'            || ''<td><input class="spx-riva spx-in num" inputmode="decimal" oninput="spxCalc()"></td>''',
+'            || ''<td><input class="spx-riva spx-in num" inputmode="decimal" oninput="spxManual(this)"></td>''',
 '            || ''<td><input class="spx-civa" maxlength="14" placeholder="14 d&iacute;gitos"></td>''',
 '            || ''<td><input class="spx-rislr spx-in num" inputmode="decimal" oninput="spxCalc()"></td>''',
 '            || ''<td><select class="spx-concepto">'' || v_opc || ''</select></td>''',

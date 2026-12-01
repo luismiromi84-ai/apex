@@ -6,7 +6,7 @@ Crea sus propios datos en el rango de prueba (cliente 900060 y dos facturas en B
 los borra todos, junto con el cobro, y devuelve el contador de folios COBRO al maximo real.
 
   W0 el registro va por pestanas (facturas, formas, resumen) y abre en la primera
-  W1 al elegir el cliente se listan sus dos facturas por cobrar
+  W6 la retencion de IVA viene sola desde la factura (Todo, proporcional y correccion a mano)\n  W1 al elegir el cliente se listan sus dos facturas por cobrar
   W2 el resumen en vivo: F1 todo (1.160) + F2 300 con 10 Bs de ISLR; formas 1.200 + 300 Bs -> sobran 50
   W3 si falta dinero, el cobro se rechaza diciendo cuanto falta y lo escrito se conserva
   W4 «Guardar cobro» registra el cobro C-...: dos lineas, dos formas, saldo a favor 50, F1 pagada y F2 con 280 (580 - 300; el ISLR va dentro del abono)
@@ -173,6 +173,38 @@ try:
        cob is not None and float(cob[2]) == 50 and det[0] == 2 and det[1] == 2 and float(det[2]) == 0
        and float(det[3]) == 280 and det[4] == "PAGADA" and float(det[5]) == 10, (cob, det))
     ok("W5 vuelve a Recibos con el aviso del cobro", cob is not None and ("Cobro %s registrado" % cob[1]) in body, body[:200])
+
+    # W6 (2026-12-01, pedido del dueno): la retencion de IVA viene sola de la factura. Factura F3 de 600 + 96
+    # de IVA con 72 Bs de retencion (75 %) y su comprobante: «Todo» pone 72,00 y el comprobante; la mitad
+    # del abono, 36,00; y lo que el usuario corrige a mano ya no se toca.
+    F3 = 900063
+    cur.execute("""insert into facturas (id_factura, id_empresa, id_cliente, tipo_documento, folio_factura, nro_control, cod_moneda,
+                                         tipo_cambio, fecha_emision, subtotal, monto_impuesto, monto_total, estado, fecha_creacion,
+                                         porcentaje_retencion, retencion_iva_bs, nro_comprobante_retencion)
+                   values (:f, :e, :c, 'FAC', 'T-' || :f, '00-' || :f, 'VES', 1, trunc(sysdate), 600, 96, 696, 'TIMBRADA',
+                           systimestamp, 75, 72, '20261200000007')""", f=F3, e=EMP, c=CLI)
+    cur.execute("""insert into facturas_det (id_detalle, id_factura, num_linea, descripcion, cantidad, precio_unitario,
+                                             porcentaje_impuesto, monto_impuesto, subtotal_linea, monto_total_linea,
+                                             tasa_cambio_aplicada, subtotal_bs, total_bs)
+                   values (:f, :f, 1, 'Linea de prueba', 1, 600, 16, 96, 600, 696, 1, 600, 696)""", f=F3)
+    con.commit()
+    nav.js('window.location.href="%s/f?p=100:59:%s"' % (aud.BASE, ses))
+    nav.esperar('document.readyState === "complete" && !!window.apex && !!apex.item("P59_ID_CLIENTE")', 60)
+    time.sleep(2)
+    nav.js('apex.item("P59_ID_CLIENTE").setValue("%d");' % CLI)
+    time.sleep(5)
+    nav.esperar('document.querySelector(\'tr.spx-doc[data-id="%d"]\')' % F3, 60)
+    time.sleep(1)
+    SEL = 'document.querySelector(\'tr.spx-doc[data-id="%d"]\')' % F3
+    nav.js('spxTodo(%s.querySelector("button"))' % SEL)
+    todo = nav.js('%s.querySelector(".spx-riva").value + "|" + %s.querySelector(".spx-civa").value' % (SEL, SEL))
+    nav.js('(function(){var tr=%s; tr.querySelector(".spx-abono").value="348"; spxAbono(tr.querySelector(".spx-abono"));})()' % SEL)
+    mitad = nav.js('%s.querySelector(".spx-riva").value' % SEL)
+    nav.js('(function(){var tr=%s; var r=tr.querySelector(".spx-riva"); r.value="30"; spxManual(r);'
+           ' tr.querySelector(".spx-abono").value="696"; spxAbono(tr.querySelector(".spx-abono"));})()' % SEL)
+    manual = nav.js('%s.querySelector(".spx-riva").value' % SEL)
+    ok("W6 la retencion de IVA viene sola: Todo = 72,00 con su comprobante; la mitad = 36,00; lo corregido a mano se respeta",
+       todo == "72,00|20261200000007" and mitad == "36,00" and manual == "30", (todo, mitad, manual))
 finally:
     if nav:
         nav.cerrar()

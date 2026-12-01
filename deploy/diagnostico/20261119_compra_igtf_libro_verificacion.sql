@@ -92,7 +92,7 @@ begin
     select count(*) into v_n
       from apex_260100.apex_application_page_ir_col
      where application_id = 100 and page_id = 18
-       and region_name = 'Libro de compras'
+       and region_name = 'Documentos del libro de compras'
        and column_alias = 'IGTF_PAGADO'
        and lower(report_label) like '%igtf%'
        and format_mask is not null;

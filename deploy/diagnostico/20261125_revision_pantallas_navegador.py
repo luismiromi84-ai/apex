@@ -3,7 +3,7 @@
 """Revision de pantallas pedida por el duenio (2026-11-25), en navegador real y SIN modificar datos.
 
   R1 Facturacion (8): las facturas PAGADAS no salen en la lista (siguen en Reportes)
-  R2b Libro (18): libro de ventas y de compras separados, resumen del SENIAT al pie
+  R2b Libro (18): libro de ventas y de compras en pestanas, cada uno con su resumen del SENIAT
   R2 Libro (18): sin estado (formato del SENIAT); columna «Tipo de transaccion» con 01-reg / 03-anu
   R3 Libro (18): en una fila de venta la celda «Ver compra» queda vacia (y viceversa)
   R4 Compra impresa (39): boton «Volver a la compra» que regresa a la compra (28)
@@ -115,16 +115,27 @@ try:
     ok("R2 el libro no lleva estado y si el tipo de transaccion",
        (insignias or 0) == 0 and "Estado" not in str(cab).split("|") and "transacci" in str(cab) and (tipos or 0) > 0,
        (insignias, tipos, cab))
-    # 2026-12-01: formato del SENIAT: el libro de ventas y el de compras por separado y el resumen al pie
-    libros = nav.js('JSON.stringify({v: !!document.getElementById("R43000000000000710"),'
+    # 2026-12-01: formato del SENIAT, en pestanas (sin «Mostrar todo»): cada libro con su resumen debajo
+    libros = nav.js('JSON.stringify({t: [...document.querySelectorAll(".apex-rds li a, .apex-rds-item a")]'
+                    '.map(function(a){return a.innerText.trim();}),'
+                    ' v: !!document.getElementById("R43000000000000710"),'
                     ' c: !!document.getElementById("R43000000000002611"),'
-                    ' r: ((document.getElementById("R43000000000000730") || {}).innerText || "").slice(0, 4000)})')
+                    ' rv: ((document.getElementById("R43000000000000730") || {}).textContent || "").slice(0, 3000),'
+                    ' rc: ((document.getElementById("R43000000000002637") || {}).textContent || "").slice(0, 3000),'
+                    ' vv: !!(document.getElementById("R43000000000000710") || {}).offsetParent,'
+                    ' cv: !!(document.getElementById("R43000000000002611") || {}).offsetParent})')
     import json as _j
     lb = _j.loads(libros or "{}")
-    ok("R2b libros de ventas y de compras separados y resumen del SENIAT al pie",
-       lb.get("v") and lb.get("c") and "Resumen del libro de ventas" in lb.get("r", "")
-       and "Resumen del libro de compras" in lb.get("r", "") and "Débito fiscal" in lb.get("r", ""),
-       (lb.get("v"), lb.get("c"), lb.get("r", "")[:200]))
+    ok("R2b libros de ventas y de compras en pestanas, cada uno con su resumen del SENIAT",
+       lb.get("t") == ["Libro de ventas", "Libro de compras"] and lb.get("v") and lb.get("c")
+       and lb.get("vv") and not lb.get("cv")
+       and "Resumen del libro de ventas" in lb.get("rv", "") and "Débito fiscal" in lb.get("rv", "")
+       and "Resumen del libro de compras" in lb.get("rc", "") and "Crédito fiscal" in lb.get("rc", ""),
+       (lb.get("t"), lb.get("vv"), lb.get("cv"), lb.get("rv", "")[:80], lb.get("rc", "")[:80]))
+    if os.environ.get("DEPURA_LIBRO"):
+        print("DEPURA", nav.js('(function(){var p=document.getElementById("R43000000000002635");'
+              'return JSON.stringify({p: !!p, html: p ? p.outerHTML.slice(0, 1500) : "",'
+              ' err: (document.querySelector(".a-Notification--error, .t-Alert--danger")||{}).innerText || ""});})()'))
     if os.environ.get("CAPTURA_LIBRO"):
         nav.captura(os.environ["CAPTURA_LIBRO"])
     malas = nav.js('''(function(){var n=0;document.querySelectorAll("table.a-IRR-table td a").forEach(function(a){

@@ -1,0 +1,2 @@
+2026-12-01 retencion de IVA automatica en el cobro (59)
+import 127 OK; post 4/4; cobro_multiple_navegador W0-W6 FALLAS=0
