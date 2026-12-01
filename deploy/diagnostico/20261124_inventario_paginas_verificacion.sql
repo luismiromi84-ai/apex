@@ -69,8 +69,8 @@ begin
      where e.application_id = 100
        and e.list_name = 'Navigation Menu'
        and upper(e.entry_text) = 'INVENTARIO'
-       and e.list_entry_parent_id is null
-       and instr(e.entry_target, ':42:') > 0;
+       and e.list_entry_parent_id is null;
+    -- 2026-11-30: el grupo ya no abre la 42 (es un grupo); la 42 es su hija «Existencias».
     espera_num('V3 entrada de menu Inventario de primer nivel', v_n, 1);
 
     select count(*) into v_n
@@ -79,9 +79,10 @@ begin
         on p.list_entry_id = h.list_entry_parent_id
      where h.application_id = 100 and h.list_name = 'Navigation Menu'
        and upper(p.entry_text) = 'INVENTARIO'
-       and (   (h.static_id = 'articulos'         and instr(h.entry_target, ':40:') > 0)
-            or (h.static_id = 'costos-inventario' and instr(h.entry_target, ':45:') > 0));
-    espera_num('V3 hijas Articulos y Costo de Inventario', v_n, 2);
+       and (   (h.static_id = 'articulos'   and instr(h.entry_target, ':40:') > 0)
+            or (h.static_id = 'costos'      and instr(h.entry_target, ':45:') > 0)
+            or (h.static_id = 'existencias' and instr(h.entry_target, ':42:') > 0));
+    espera_num('V3 hijas Existencias, Articulos y Costos', v_n, 3);
 
     ------------------------------------------------------------------ V4
     select count(*) into v_n

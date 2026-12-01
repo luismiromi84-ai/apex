@@ -129,7 +129,10 @@ prompt    prc_auth_registrar va antes porque fn_autenticar_usuario lo llama.
 @@../funciones/fn_periodo_desde.sql
 @@../funciones/fn_periodo_hasta.sql
 @@../funciones/fn_libro_excel.sql  
+@@../funciones/fn_rif_seniat.sql
 @@../funciones/fn_txt_retenciones_iva.sql
+@@../funciones/fn_xml_retenciones_islr.sql
+@@../funciones/fn_imprimir_arc.sql
 -- Recibo de cobro en papel (lo usa la region de la pagina 35).
 @@../funciones/fn_imprimir_recibo.sql
 -- Comprobante de pago a proveedor (pagina 38, 2026-11-22).

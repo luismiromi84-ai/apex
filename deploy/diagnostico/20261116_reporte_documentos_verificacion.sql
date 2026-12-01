@@ -377,7 +377,8 @@ select substrb('R17: el filtro de empresa no valida la empresa del usuario', 1, 
                       and instr(upper(p.process_source), 'P17_ID_EMPRESA') > 0);
 /
 
--- R18: el menu tiene el grupo «Reportes» y su hija «Reportes de Facturación» (17).
+-- R18: el menu tiene el grupo «Reportes» y su hija «Documentos» (17) (2026-11-30: antes
+-- «Reportes de Facturación»).
 insert into tmp_rep_fallas
 select substrb('R18: falta la entrada de menu del reporte', 1, 300)
   from dual
@@ -387,7 +388,7 @@ select substrb('R18: falta la entrada de menu del reporte', 1, 300)
                        on p.list_entry_id = h.list_entry_parent_id
                       and p.application_id = h.application_id
                     where h.application_id = 100 and h.entry_target like '%:17:%'
-                      and upper(h.entry_text) like 'REPORTES DE FACTURACI%'
+                      and upper(h.entry_text) = 'DOCUMENTOS'
                       and upper(p.entry_text) = 'REPORTES');
 /
 

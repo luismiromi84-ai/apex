@@ -686,321 +686,519 @@ wwv_flow_imp_shared.create_list(
 ,p_version_scn=>'SH256:rLhLTyXMcNkLntsWRB4C9pd1UmVaGtrgpb0QBO-CZYs'
 
 );
-
+-- ==================== Menu lateral por modulos (2026-11-30): igual a la pantalla principal ====================
 wwv_flow_imp_shared.create_list_item(
-
- p_id=>wwv_flow_imp.id(18272401440108059)
-,p_list_item_display_sequence=>40
-
-,p_list_item_link_text=>unistr('Facturaci\00F3n')
-
-,p_static_id=>'facturacion'
-
-,p_list_item_link_target=>'f?p=&APP_ID.:8:&APP_SESSION.::&DEBUG.:::'
-
-,p_list_item_icon=>'fa-file-invoice'
-
-,p_security_scheme=>wwv_flow_imp.id(43000000000000023)
-
-,p_list_item_current_type=>'NEVER'
-
-);
-
-wwv_flow_imp_shared.create_list_item(
-
- p_id=>wwv_flow_imp.id(43000000000001340)
-
-,p_list_item_display_sequence=>1
-
-,p_parent_list_item_id=>wwv_flow_imp.id(18272401440108059)
-
-,p_list_item_link_text=>'Factura de Venta'
-
-,p_static_id=>'factura-de-venta'
-
-,p_list_item_link_target=>'f?p=&APP_ID.:8:&APP_SESSION.::&DEBUG.:::'
-
-,p_list_item_icon=>'fa-file-invoice'
-
-,p_security_scheme=>wwv_flow_imp.id(43000000000000023)
-
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'8'
-);
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000002110)
-,p_list_item_display_sequence=>2
-,p_parent_list_item_id=>wwv_flow_imp.id(18272401440108059)
-,p_list_item_link_text=>'Clientes'
-,p_static_id=>'clientes-facturacion'
-,p_list_item_link_target=>'f?p=&APP_ID.:20:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-users'
-,p_security_scheme=>wwv_flow_imp.id(43000000000001152)
-,p_list_item_current_type=>'NEVER'
-);
-
-wwv_flow_imp_shared.create_list_item(
-
- p_id=>wwv_flow_imp.id(10564521986198336)
-,p_list_item_display_sequence=>50
-
-,p_list_item_link_text=>unistr('Gesti\00F3n de Usuarios')
-
-,p_static_id=>unistr('gesti\00F3n-de-usuarios')
-
-,p_list_item_link_target=>'f?p=&APP_ID.:3:&APP_SESSION.::&DEBUG.:::'
-
-,p_list_item_icon=>'fa-table'
-
-,p_security_scheme=>wwv_flow_imp.id(9149896901584567)
-
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-
-,p_list_item_current_for_pages=>'3,4'
-
-);
-
-wwv_flow_imp_shared.create_list_item(
-
- p_id=>wwv_flow_imp.id(9156795883584624)
+ p_id=>wwv_flow_imp.id(4300000000002431)
 ,p_list_item_display_sequence=>10
-
-,p_list_item_link_text=>'Home'
-
-,p_static_id=>'home'
-
+,p_list_item_link_text=>'Inicio'
+,p_static_id=>'inicio'
 ,p_list_item_link_target=>'f?p=&APP_ID.:1:&APP_SESSION.::&DEBUG.:::'
-
 ,p_list_item_icon=>'fa-home'
-
-,p_list_item_current_type=>'TARGET_PAGE'
-
-);
-
-wwv_flow_imp_shared.create_list_item(
-
- p_id=>wwv_flow_imp.id(43000000000000870)
-,p_list_item_display_sequence=>100
-
-,p_list_item_link_text=>'Recibos'
-
-,p_static_id=>'cobros'
-
-,p_list_item_link_target=>'f?p=&APP_ID.:24:&APP_SESSION.::&DEBUG.:::'
-
-,p_list_item_icon=>'fa-money'
-
-,p_security_scheme=>wwv_flow_imp.id(43000000000000023)
-
 ,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-
-,p_list_item_current_for_pages=>'24'
-
-);
-
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000000553)
-,p_list_item_display_sequence=>110
-,p_list_item_link_text=>'Reportes'
-,p_static_id=>'reportes'
-,p_list_item_link_target=>'f?p=&APP_ID.:17:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-file-text'
-,p_security_scheme=>wwv_flow_imp.id(43000000000000023)
-,p_list_item_current_type=>'NEVER'
+,p_list_item_current_for_pages=>'1'
 );
 wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000002060)
-,p_list_item_display_sequence=>1
-,p_parent_list_item_id=>wwv_flow_imp.id(43000000000000553)
-,p_list_item_link_text=>unistr('Reportes de Facturaci\00F3n')
-,p_static_id=>'reportes-facturacion'
-,p_list_item_link_target=>'f?p=&APP_ID.:17:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-file-text'
-,p_security_scheme=>wwv_flow_imp.id(43000000000000023)
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'17'
-);
-wwv_flow_imp_shared.create_list_item(
-
- p_id=>wwv_flow_imp.id(43000000000000655)
-,p_list_item_display_sequence=>2
-,p_parent_list_item_id=>wwv_flow_imp.id(43000000000002080)
-,p_list_item_link_text=>'Libro de compras y ventas'
-
-,p_static_id=>'libro-de-ventas'
-
-,p_list_item_link_target=>'f?p=&APP_ID.:18:&APP_SESSION.::&DEBUG.:::'
-
-,p_list_item_icon=>'fa-book'
-
-,p_security_scheme=>wwv_flow_imp.id(43000000000000023)
-
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'18'
-);
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000002080)
-,p_list_item_display_sequence=>60
-,p_list_item_link_text=>'Impuestos'
-,p_static_id=>'impuestos'
-,p_list_item_link_target=>'f?p=&APP_ID.:18:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-percent'
-,p_security_scheme=>wwv_flow_imp.id(43000000000000023)
-,p_list_item_current_type=>'NEVER'
-);
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(23607896982365977)
-,p_list_item_display_sequence=>80
-
-,p_list_item_link_text=>'Panel general'
-
-,p_static_id=>'panel-general'
-
-,p_list_item_link_target=>'f?p=&APP_ID.:13:&APP_SESSION.::&DEBUG.:::'
-
-,p_list_item_icon=>'fa-chart-pie'
-
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-
-,p_list_item_current_for_pages=>'13'
-
-);
-
-wwv_flow_imp_shared.create_list_item(
-
- p_id=>wwv_flow_imp.id(43000000000000391)
+ p_id=>wwv_flow_imp.id(4300000000002432)
 ,p_list_item_display_sequence=>20
-
-,p_list_item_link_text=>unistr('Administraci\00F3n')
-
-,p_static_id=>'administracion'
-
-,p_list_item_link_target=>'f?p=&APP_ID.:19:&APP_SESSION.::&DEBUG.:::'
-
-,p_list_item_icon=>'fa-cog'
-
-,p_security_scheme=>wwv_flow_imp.id(9149896901584567)
-
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-
-,p_list_item_current_for_pages=>'19'
-
-);
-
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000002225)
-,p_list_item_display_sequence=>5
-,p_parent_list_item_id=>wwv_flow_imp.id(43000000000000391)
-,p_list_item_link_text=>'Cajas y bancos'
-,p_static_id=>'cajas-bancos'
-,p_list_item_link_target=>'f?p=&APP_ID.:46:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-bank'
-,p_security_scheme=>wwv_flow_imp.id(9149896901584567)
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'46'
+,p_list_item_link_text=>'Ventas'
+,p_static_id=>'ventas-grupo'
+,p_list_item_link_target=>'#'
+,p_list_item_icon=>'fa-line-chart'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,VENTAS,CONSULTA,PRUEBA,FACTURACION'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'NEVER'
 );
 wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000002280)
-,p_list_item_display_sequence=>6
-,p_parent_list_item_id=>wwv_flow_imp.id(43000000000000391)
-,p_list_item_link_text=>unistr('Conciliaci\00F3n bancaria')
-,p_static_id=>'conciliacion'
-,p_list_item_link_target=>'f?p=&APP_ID.:48:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-balance-scale'
-,p_security_scheme=>wwv_flow_imp.id(9149896901584567)
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'48'
-);
-wwv_flow_imp_shared.create_list_item(
-
- p_id=>wwv_flow_imp.id(43000000000001461)
-,p_list_item_display_sequence=>1
-,p_parent_list_item_id=>wwv_flow_imp.id(43000000000002080)
-,p_list_item_link_text=>'Conceptos de ISLR'
-
-,p_static_id=>'islr-conceptos'
-
-,p_list_item_link_target=>'f?p=&APP_ID.:34:&APP_SESSION.::&DEBUG.:::'
-
-,p_list_item_icon=>'fa-percent'
-
-,p_security_scheme=>wwv_flow_imp.id(9149896901584567)
-
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-
-,p_list_item_current_for_pages=>'34'
-
-);
-
-wwv_flow_imp_shared.create_list_item(
-
- p_id=>wwv_flow_imp.id(43000000000000550)
-,p_list_item_display_sequence=>3
-,p_parent_list_item_id=>wwv_flow_imp.id(11948716200514858)
-
+ p_id=>wwv_flow_imp.id(4300000000002433)
+,p_list_item_display_sequence=>10
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002432)
 ,p_list_item_link_text=>'Clientes'
-
 ,p_static_id=>'clientes'
-
 ,p_list_item_link_target=>'f?p=&APP_ID.:20:&APP_SESSION.::&DEBUG.:::'
-
 ,p_list_item_icon=>'fa-users'
-
-,p_security_scheme=>wwv_flow_imp.id(43000000000001152)
-
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,VENTAS,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
 ,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-
-,p_list_item_current_for_pages=>'20,21'
-
+,p_list_item_current_for_pages=>'20,21,32'
 );
-
 wwv_flow_imp_shared.create_list_item(
-
- p_id=>wwv_flow_imp.id(11948716200514858)
-,p_list_item_display_sequence=>90
+ p_id=>wwv_flow_imp.id(4300000000002434)
+,p_list_item_display_sequence=>20
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002432)
 ,p_list_item_link_text=>'Presupuestos'
 ,p_static_id=>'presupuestos'
 ,p_list_item_link_target=>'f?p=&APP_ID.:5:&APP_SESSION.::&DEBUG.:::'
 ,p_list_item_icon=>'fa-file-text-o'
-,p_security_scheme=>wwv_flow_imp.id(43000000000000021)
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,VENTAS,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'5,6,7,12'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002435)
+,p_list_item_display_sequence=>30
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002432)
+,p_list_item_link_text=>unistr('Facturaci\00F3n')
+,p_static_id=>'facturacion'
+,p_list_item_link_target=>'f?p=&APP_ID.:8:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-file-text'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'8,9,10,11'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002436)
+,p_list_item_display_sequence=>40
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002432)
+,p_list_item_link_text=>'Cobros (recibos)'
+,p_static_id=>'recibos'
+,p_list_item_link_target=>'f?p=&APP_ID.:24:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-money'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'24,25,35'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002437)
+,p_list_item_display_sequence=>50
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002432)
+,p_list_item_link_text=>'Gasto real'
+,p_static_id=>'gasto-real'
+,p_list_item_link_target=>'f?p=&APP_ID.:16:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-line-chart'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,VENTAS,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'16'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002438)
+,p_list_item_display_sequence=>30
+,p_list_item_link_text=>'Compras'
+,p_static_id=>'compras-grupo'
+,p_list_item_link_target=>'#'
+,p_list_item_icon=>'fa-shopping-basket'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,ALMACEN,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
 ,p_list_item_current_type=>'NEVER'
 );
 wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000002061)
-,p_list_item_display_sequence=>1
-,p_parent_list_item_id=>wwv_flow_imp.id(11948716200514858)
-,p_list_item_link_text=>'Presupuesto'
-,p_static_id=>'presupuesto'
-,p_list_item_link_target=>'f?p=&APP_ID.:5:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-file-text-o'
-,p_security_scheme=>wwv_flow_imp.id(43000000000000021)
+ p_id=>wwv_flow_imp.id(4300000000002439)
+,p_list_item_display_sequence=>10
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002438)
+,p_list_item_link_text=>'Proveedores'
+,p_static_id=>'proveedores'
+,p_list_item_link_target=>'f?p=&APP_ID.:22:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-truck'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,ALMACEN,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
 ,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'5,6'
+,p_list_item_current_for_pages=>'22,23,33'
 );
 wwv_flow_imp_shared.create_list_item(
-
- p_id=>wwv_flow_imp.id(43000000000001151)
-,p_list_item_display_sequence=>2
-
-,p_parent_list_item_id=>wwv_flow_imp.id(11948716200514858)
-
-,p_list_item_link_text=>'Gasto real'
-
-,p_static_id=>'gasto-real'
-
-,p_list_item_link_target=>'f?p=&APP_ID.:16:&APP_SESSION.::&DEBUG.:::'
-
-,p_list_item_icon=>'fa-money'
-
-,p_security_scheme=>wwv_flow_imp.id(43000000000001150)
-
+ p_id=>wwv_flow_imp.id(4300000000002440)
+,p_list_item_display_sequence=>20
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002438)
+,p_list_item_link_text=>'Facturas de compra'
+,p_static_id=>'compras'
+,p_list_item_link_target=>'f?p=&APP_ID.:27:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-shopping-cart'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,ALMACEN,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
 ,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-
-,p_list_item_current_for_pages=>'16'
-
+,p_list_item_current_for_pages=>'27,28,29,39'
 );
-
-
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002441)
+,p_list_item_display_sequence=>30
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002438)
+,p_list_item_link_text=>'Pagos'
+,p_static_id=>'pagos'
+,p_list_item_link_target=>'f?p=&APP_ID.:36:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-credit-card'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'36,37,38'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002442)
+,p_list_item_display_sequence=>40
+,p_list_item_link_text=>'Inventario'
+,p_static_id=>'inventario-grupo'
+,p_list_item_link_target=>'#'
+,p_list_item_icon=>'fa-cubes'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,VENTAS,CONSULTA,ALMACEN,PRUEBA,CONTABILIDAD'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'NEVER'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002443)
+,p_list_item_display_sequence=>10
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002442)
+,p_list_item_link_text=>'Existencias'
+,p_static_id=>'existencias'
+,p_list_item_link_target=>'f?p=&APP_ID.:42:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-cubes'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,VENTAS,CONSULTA,ALMACEN,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'42'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002444)
+,p_list_item_display_sequence=>20
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002442)
+,p_list_item_link_text=>unistr('Art\00EDculos y servicios')
+,p_static_id=>'articulos'
+,p_list_item_link_target=>'f?p=&APP_ID.:40:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-tags'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,VENTAS,CONSULTA,ALMACEN,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'40,41'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002445)
+,p_list_item_display_sequence=>30
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002442)
+,p_list_item_link_text=>'Kardex'
+,p_static_id=>'kardex'
+,p_list_item_link_target=>'f?p=&APP_ID.:43:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-list-alt'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,VENTAS,CONSULTA,ALMACEN,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'43'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002446)
+,p_list_item_display_sequence=>40
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002442)
+,p_list_item_link_text=>'Ajustes de inventario'
+,p_static_id=>'ajustes-inventario'
+,p_list_item_link_target=>'f?p=&APP_ID.:44:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-sliders'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,ALMACEN,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'44'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002447)
+,p_list_item_display_sequence=>50
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002442)
+,p_list_item_link_text=>unistr('Toma f\00EDsica')
+,p_static_id=>'toma-fisica'
+,p_list_item_link_target=>'f?p=&APP_ID.:47:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-check-square-o'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,ALMACEN,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'47'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002448)
+,p_list_item_display_sequence=>60
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002442)
+,p_list_item_link_text=>'Costos'
+,p_static_id=>'costos'
+,p_list_item_link_target=>'f?p=&APP_ID.:45:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-calculator'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,VENTAS,CONTABILIDAD,CONSULTA,ALMACEN,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'45,49'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002449)
+,p_list_item_display_sequence=>50
+,p_list_item_link_text=>'Impuestos'
+,p_static_id=>'impuestos-grupo'
+,p_list_item_link_target=>'#'
+,p_list_item_icon=>'fa-percent'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA,CONTABILIDAD,ALMACEN'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'NEVER'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002450)
+,p_list_item_display_sequence=>10
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002449)
+,p_list_item_link_text=>'Libro de compras y ventas'
+,p_static_id=>'libro-compras-ventas'
+,p_list_item_link_target=>'f?p=&APP_ID.:18:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-book'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'18,26,30'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002451)
+,p_list_item_display_sequence=>20
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002449)
+,p_list_item_link_text=>unistr('Comprobantes de retenci\00F3n')
+,p_static_id=>'retenciones'
+,p_list_item_link_target=>'f?p=&APP_ID.:57:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-file-text-o'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,ALMACEN,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'57,31'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002452)
+,p_list_item_display_sequence=>30
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002449)
+,p_list_item_link_text=>'Conceptos de ISLR'
+,p_static_id=>'conceptos-islr'
+,p_list_item_link_target=>'f?p=&APP_ID.:34:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-list'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'34'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002453)
+,p_list_item_display_sequence=>40
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002449)
+,p_list_item_link_text=>unistr('Al\00EDcuotas de impuestos')
+,p_static_id=>'alicuotas'
+,p_list_item_link_target=>'f?p=&APP_ID.:56:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-percent'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'56'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002454)
+,p_list_item_display_sequence=>60
+,p_list_item_link_text=>'Finanzas'
+,p_static_id=>'finanzas-grupo'
+,p_list_item_link_target=>'#'
+,p_list_item_icon=>'fa-university'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,FACTURACION,PRUEBA,CONSULTA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'NEVER'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002455)
+,p_list_item_display_sequence=>10
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002454)
+,p_list_item_link_text=>'Cajas y bancos'
+,p_static_id=>'cajas-bancos'
+,p_list_item_link_target=>'f?p=&APP_ID.:46:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-university'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,FACTURACION,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'46'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002456)
+,p_list_item_display_sequence=>20
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002454)
+,p_list_item_link_text=>unistr('Conciliaci\00F3n bancaria')
+,p_static_id=>'conciliacion'
+,p_list_item_link_target=>'f?p=&APP_ID.:48:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-balance-scale'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'48'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002457)
+,p_list_item_display_sequence=>30
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002454)
+,p_list_item_link_text=>'Tasas de cambio'
+,p_static_id=>'tasas-cambio'
+,p_list_item_link_target=>'f?p=&APP_ID.:55:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-exchange'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,FACTURACION,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'55'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002458)
+,p_list_item_display_sequence=>70
+,p_list_item_link_text=>'Contabilidad'
+,p_static_id=>'contabilidad-grupo'
+,p_list_item_link_target=>'#'
+,p_list_item_icon=>'fa-book'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'NEVER'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002459)
+,p_list_item_display_sequence=>10
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002458)
+,p_list_item_link_text=>'Plan de cuentas'
+,p_static_id=>'plan-cuentas'
+,p_list_item_link_target=>'f?p=&APP_ID.:50:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-sitemap'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'50'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002460)
+,p_list_item_display_sequence=>20
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002458)
+,p_list_item_link_text=>'Asientos'
+,p_static_id=>'asientos'
+,p_list_item_link_target=>'f?p=&APP_ID.:51:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-pencil-square-o'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'51'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002461)
+,p_list_item_display_sequence=>30
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002458)
+,p_list_item_link_text=>'Cierre mensual'
+,p_static_id=>'cierre-mensual'
+,p_list_item_link_target=>'f?p=&APP_ID.:52:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-calendar-check-o'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'52'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002462)
+,p_list_item_display_sequence=>40
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002458)
+,p_list_item_link_text=>'Libros contables'
+,p_static_id=>'libros-contables'
+,p_list_item_link_target=>'f?p=&APP_ID.:53:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-table'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'53,54'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002463)
+,p_list_item_display_sequence=>80
+,p_list_item_link_text=>'Reportes'
+,p_static_id=>'reportes-grupo'
+,p_list_item_link_target=>'#'
+,p_list_item_icon=>'fa-bar-chart'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA,VENTAS,CONTABILIDAD,ALMACEN'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'NEVER'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002464)
+,p_list_item_display_sequence=>10
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002463)
+,p_list_item_link_text=>'Documentos'
+,p_static_id=>'reportes-documentos'
+,p_list_item_link_target=>'f?p=&APP_ID.:17:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-file-text'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'17'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002465)
+,p_list_item_display_sequence=>20
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002463)
+,p_list_item_link_text=>'Panel general'
+,p_static_id=>'panel-general'
+,p_list_item_link_target=>'f?p=&APP_ID.:13:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-bar-chart'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,VENTAS,FACTURACION,CONTABILIDAD,ALMACEN,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'13'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002466)
+,p_list_item_display_sequence=>90
+,p_list_item_link_text=>unistr('Administraci\00F3n')
+,p_static_id=>'administracion-grupo'
+,p_list_item_link_target=>'#'
+,p_list_item_icon=>'fa-cog'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'NEVER'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002467)
+,p_list_item_display_sequence=>10
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002466)
+,p_list_item_link_text=>'Empresa y datos fiscales'
+,p_static_id=>'empresa'
+,p_list_item_link_target=>'f?p=&APP_ID.:19:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-building'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'19'
+);
+wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(4300000000002468)
+,p_list_item_display_sequence=>20
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002466)
+,p_list_item_link_text=>'Usuarios'
+,p_static_id=>'usuarios'
+,p_list_item_link_target=>'f?p=&APP_ID.:3:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-user'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'3,4'
+);
 
 end;
 
@@ -15619,52 +15817,6 @@ wwv_flow_imp_page.create_page_da_action(
 ,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
   'js_code', 'window.location.reload();')).to_clob
 );
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000000647)
-,p_list_item_display_sequence=>2
-,p_parent_list_item_id=>wwv_flow_imp.id(43000000000001092)
-,p_list_item_link_text=>'Proveedores'
-,p_static_id=>'proveedores'
-,p_list_item_link_target=>'f?p=&APP_ID.:22:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-truck'
-,p_security_scheme=>wwv_flow_imp.id(43000000000000025)
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'22,23'
-);
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000001650)
-,p_list_item_display_sequence=>3
-,p_parent_list_item_id=>wwv_flow_imp.id(43000000000001092)
-,p_list_item_link_text=>'Pagos'
-,p_static_id=>'pagos'
-,p_list_item_link_target=>'f?p=&APP_ID.:36:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-money'
-,p_security_scheme=>wwv_flow_imp.id(43000000000001091)
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'36,37'
-);
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000001092)
-,p_list_item_display_sequence=>30
-,p_list_item_link_text=>'Compras'
-,p_static_id=>'compras-grupo'
-,p_list_item_link_target=>'f?p=&APP_ID.:27:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-shopping-basket'
-,p_security_scheme=>wwv_flow_imp.id(43000000000001091)
-,p_list_item_current_type=>'NEVER'
-);
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000001090)
-,p_list_item_display_sequence=>1
-,p_parent_list_item_id=>wwv_flow_imp.id(43000000000001092)
-,p_list_item_link_text=>'Facturas de compras'
-,p_static_id=>'compras'
-,p_list_item_link_target=>'f?p=&APP_ID.:27:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-shopping-cart'
-,p_security_scheme=>wwv_flow_imp.id(43000000000001091)
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'27,28,29'
-);
 end;
 /
 begin
@@ -16129,7 +16281,7 @@ wwv_flow_imp_page.create_page_plug(
 '',
 '    t(''Presupuestos'', ''fa-file-text-o'', ''Cotiza y convi&eacute;rtelo en factura'', 5, ''ADMIN,GERENCIA,VENTAS,CONSULTA,PRUEBA'');',
 '    t(''Facturaci&oacute;n'', ''fa-file-text'', ''Facturas y notas de cr&eacute;dito y d&eacute;bito'', 8, ''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA'');',
-'    t(''Recibos'', ''fa-money'', ''Cobros, retenciones e IGTF'', 24, ''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA'');',
+'    t(''Cobros (recibos)'', ''fa-money'', ''Cobros, retenciones e IGTF'', 24, ''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA'');',
 '    t(''Clientes'', ''fa-users'', ''Cat&aacute;logo de clientes'', 20, ''ADMIN,GERENCIA,VENTAS,CONSULTA,PRUEBA'');',
 '    grupo(''Ventas'', ''fa-line-chart'');',
 '    t(''Compras'', ''fa-shopping-cart'', ''Facturas de compra y retenciones'', 27, ''ADMIN,GERENCIA,CONTABILIDAD,ALMACEN,CONSULTA,PRUEBA'');',
@@ -16141,20 +16293,25 @@ wwv_flow_imp_page.create_page_plug(
 '    t(''Toma f&iacute;sica'', ''fa-check-square-o'', ''Conteo del inventario'', 47, ''ADMIN,GERENCIA,ALMACEN,PRUEBA'');',
 '    t(''Costos'', ''fa-calculator'', ''Costo de ventas e inventario valorado'', 45, ''ADMIN,GERENCIA,VENTAS,CONTABILIDAD,CONSULTA,ALMACEN,PRUEBA'');',
 '    grupo(''Inventario'', ''fa-cubes'');',
+'    t(''Libro de compras y ventas'', ''fa-book'', ''Libro fiscal y TXT para el SENIAT'', 18, ''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA'');',
+'    t(''Retenciones'', ''fa-file-text-o'', ''Comprobantes de IVA e ISLR'', 57, ''ADMIN,GERENCIA,CONTABILIDAD,ALMACEN,CONSULTA,PRUEBA'');',
+'    t(''Conceptos de ISLR'', ''fa-list'', ''Cat&aacute;logo del SENIAT'', 34, ''ADMIN,GERENCIA,CONTABILIDAD'');',
+'    t(''Al&iacute;cuotas'', ''fa-percent'', ''IVA, IGTF y exentos'', 56, ''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'');',
+'    grupo(''Impuestos'', ''fa-percent'');',
 '    t(''Cajas y bancos'', ''fa-university'', ''Saldos por cuenta'', 46, ''ADMIN,GERENCIA,CONTABILIDAD,FACTURACION,PRUEBA'');',
 '    t(''Conciliaci&oacute;n bancaria'', ''fa-balance-scale'', ''Cuadre con el banco'', 48, ''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'');',
+'    t(''Tasas de cambio'', ''fa-exchange'', ''Tasas del BCV'', 55, ''ADMIN,GERENCIA,CONTABILIDAD,FACTURACION,CONSULTA,PRUEBA'');',
+'    grupo(''Finanzas'', ''fa-university'');',
 '    t(''Asientos'', ''fa-pencil-square-o'', ''Asientos contables'', 51, ''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'');',
 '    t(''Cierre mensual'', ''fa-calendar-check-o'', ''Contabilizar, IVA, SENIAT y cierre'', 52, ''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'');',
 '    t(''Libros contables'', ''fa-book'', ''Balance, estados y libros'', 53, ''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'');',
 '    t(''Plan de cuentas'', ''fa-sitemap'', ''Cuentas y conceptos'', 50, ''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'');',
-'    grupo(''Finanzas y contabilidad'', ''fa-university'');',
-'    t(''Reportes'', ''fa-file-text'', ''Documentos del per&iacute;odo'', 17, ''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA'');',
-'    t(''Libro de compras y ventas'', ''fa-book'', ''Libro fiscal del mes'', 18, ''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA'');',
+'    grupo(''Contabilidad'', ''fa-book'');',
+'    t(''Documentos'', ''fa-file-text'', ''Ventas, compras y presupuestos del per&iacute;odo'', 17, ''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA'');',
 '    t(''Panel general'', ''fa-bar-chart'', ''Indicadores y gr&aacute;ficos'', 13, ''ADMIN,GERENCIA,VENTAS,FACTURACION,CONTABILIDAD,ALMACEN,CONSULTA,PRUEBA'');',
 '    grupo(''Reportes'', ''fa-bar-chart'');',
 '    t(''Administraci&oacute;n'', ''fa-cog'', ''Empresa, datos fiscales y logo'', 19, ''ADMIN,GERENCIA,PRUEBA'');',
 '    t(''Usuarios'', ''fa-user'', ''Altas, roles y bloqueos'', 3, ''ADMIN,GERENCIA,PRUEBA'');',
-'    t(''Conceptos de ISLR'', ''fa-list'', ''Cat&aacute;logo del SENIAT'', 34, ''ADMIN,GERENCIA,CONTABILIDAD'');',
 '    grupo(''Administraci&oacute;n'', ''fa-cog'');',
 '    return v_html || ''</div>'';',
 'end;'))
@@ -29737,7 +29894,7 @@ wwv_flow_imp_page.create_worksheet_column(
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000000890)
-,p_plug_name=>unistr('IGTF percibido del mes')
+,p_plug_name=>unistr('IGTF percibido del per\00EDodo (por declarar)')
 ,p_static_id=>'igtf-percibido'
 ,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
 ,p_plug_template=>4073835273271169698
@@ -29762,6 +29919,10 @@ unistr('       to_char(round(sum(r.monto_neto), 2), ''FM999G999G999G990D00'') as
 '   and (:P18_ID_EMPRESA is null or r.id_empresa = fn_clean_num(:P18_ID_EMPRESA))',
 '   and extract(month from r.fecha_cobro) = to_number(:P18_MES)',
 '   and extract(year from r.fecha_cobro) = to_number(:P18_ANIO)',
+'   -- 2026-11-30 (V3): el IGTF se declara por quincena: respeta el periodo elegido.',
+'   and (nvl(:P18_PERIODO, ''MES'') = ''MES''',
+'        or (:P18_PERIODO = ''Q1'' and extract(day from r.fecha_cobro) <= 15)',
+'        or (:P18_PERIODO = ''Q2'' and extract(day from r.fecha_cobro) > 15))',
 ' group by r.cod_moneda',
 ' order by r.cod_moneda'))
 ,p_plug_query_headings_type=>'COLON_DELMITED_LIST'
@@ -30334,6 +30495,25 @@ wwv_flow_imp_page.create_page_button(
 ,p_button_condition2=>'PLSQL'
 ,p_button_condition_type=>'FUNCTION_BODY'
 ,p_icon_css_classes=>'fa-file-text-o'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(43000000000002565)
+,p_button_sequence=>67
+,p_button_plug_id=>wwv_flow_imp.id(43000000000000700)
+,p_button_name=>'BTN_XML_RET_ISLR'
+,p_static_id=>'btn-xml-ret-islr'
+,p_button_action=>'REDIRECT_URL'
+,p_button_redirect_url=>'f?p=&APP_ID.:26:&APP_SESSION.:XML_ISLR'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'N'
+,p_button_image_alt=>'XML retenciones ISLR (SENIAT)'
+,p_warn_on_unsaved_changes=>null
+,p_button_condition=>'declare v_n number; begin select count(*) into v_n from empresas e where e.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA) and e.cod_pais = ''VE''; return v_n > 0 and fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA''); end;'
+,p_button_condition2=>'PLSQL'
+,p_button_condition_type=>'FUNCTION_BODY'
+,p_icon_css_classes=>'fa-file-code-o'
 ,p_grid_new_row=>'N'
 );
 wwv_flow_imp_page.create_page_button(
@@ -39399,7 +39579,12 @@ wwv_flow_imp_page.create_page_process(
 '',
 '    -- 2026-11-27: con la peticion TXT_IVA sirve el TXT de retenciones de IVA para el portal',
 '    -- del SENIAT (mismo mes y quincena que el libro).',
-'    if v(''REQUEST'') = ''TXT_IVA'' then',
+'    if v(''REQUEST'') = ''XML_ISLR'' then',
+'        -- 2026-11-30: XML de retenciones de ISLR del mes (el ISLR se declara por mes, sin quincena).',
+'        v_html := fn_xml_retenciones_islr(v_emp, v_mes, v_anio);',
+'        v_nom  := ''retenciones-islr-'' || to_char(v_anio) || lpad(to_char(v_mes), 2, ''0'') || ''.xml'';',
+'        owa_util.mime_header(''application/xml'', false);',
+'    elsif v(''REQUEST'') = ''TXT_IVA'' then',
 '        v_html := fn_txt_retenciones_iva(v_emp, v_mes, v_anio, v_per);',
 '        v_nom  := ''retenciones-iva-'' || to_char(v_anio) || lpad(to_char(v_mes), 2, ''0'')',
 '                  || case v_per when ''Q1'' then ''-q1'' when ''Q2'' then ''-q2'' end || ''.txt'';',
@@ -39482,6 +39667,52 @@ wwv_flow_imp_page.create_page_button(
 ,p_button_css_classes=>'u-no-print'
 ,p_icon_css_classes=>'fa-print'
 ,p_grid_new_row=>'Y'
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(4300000000002551)
+,p_button_sequence=>20
+,p_button_plug_id=>wwv_flow_imp.id(43000000000001201)
+,p_button_name=>'BTN_VOLVER_COMPRA'
+,p_static_id=>'btn-volver-compra-ret'
+,p_button_action=>'REDIRECT_URL'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_image_alt=>'Volver a la compra'
+,p_button_redirect_url=>'f?p=&APP_ID.:28:&APP_SESSION.::&DEBUG.::P28_ID_COMPRA:&P31_ID_COMPRA.'
+,p_button_condition=>'nvl(:P31_VOLVER,''X'') <> ''57'''
+,p_button_condition_type=>'EXPRESSION'
+,p_button_condition2=>'PLSQL'
+,p_button_css_classes=>'u-no-print'
+,p_icon_css_classes=>'fa-arrow-left'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(4300000000002552)
+,p_button_sequence=>21
+,p_button_plug_id=>wwv_flow_imp.id(43000000000001201)
+,p_button_name=>'BTN_VOLVER_RETENCIONES'
+,p_static_id=>'btn-volver-retenciones'
+,p_button_action=>'REDIRECT_URL'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_image_alt=>'Volver a Retenciones'
+,p_button_redirect_url=>'f?p=&APP_ID.:57:&APP_SESSION.::&DEBUG.:::'
+,p_button_condition=>'nvl(:P31_VOLVER,''X'') = ''57'''
+,p_button_condition_type=>'EXPRESSION'
+,p_button_condition2=>'PLSQL'
+,p_button_css_classes=>'u-no-print'
+,p_icon_css_classes=>'fa-arrow-left'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002553)
+,p_name=>'P31_VOLVER'
+,p_item_sequence=>15
+,p_item_plug_id=>wwv_flow_imp.id(43000000000001201)
+,p_is_persistent=>'N'
+,p_display_as=>'NATIVE_HIDDEN'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'value_protected', 'N')).to_clob
 );
 wwv_flow_imp_page.create_component_da_action(
  p_id=>wwv_flow_imp.id(43000000000001281)
@@ -45029,18 +45260,6 @@ wwv_flow_imp_shared.create_security_scheme(
 ,p_error_message=>unistr('No tiene permisos para ver los art\00EDculos.')
 ,p_caching=>'BY_USER_BY_PAGE_VIEW'
 );
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000001871)
-,p_list_item_display_sequence=>1
-,p_parent_list_item_id=>wwv_flow_imp.id(43000000000001991)
-,p_list_item_link_text=>unistr('Art\00EDculos y Servicios')
-,p_static_id=>'articulos'
-,p_list_item_link_target=>'f?p=&APP_ID.:40:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-tags'
-,p_security_scheme=>wwv_flow_imp.id(43000000000001870)
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'40,41'
-);
 end;
 /
 
@@ -46045,29 +46264,6 @@ wwv_flow_imp_shared.create_security_scheme(
 ,p_error_message=>'No tiene permisos para ver el inventario.'
 ,p_caching=>'BY_USER_BY_PAGE_VIEW'
 );
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000001991)
-,p_list_item_display_sequence=>70
-,p_list_item_link_text=>'Inventario'
-,p_static_id=>'inventario-grupo'
-,p_list_item_link_target=>'f?p=&APP_ID.:42:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-cubes'
-,p_security_scheme=>wwv_flow_imp.id(43000000000001990)
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'42,43,44'
-);
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000002255)
-,p_list_item_display_sequence=>25
-,p_parent_list_item_id=>wwv_flow_imp.id(43000000000001991)
-,p_list_item_link_text=>unistr('Toma f\00EDsica')
-,p_static_id=>'toma-fisica'
-,p_list_item_link_target=>'f?p=&APP_ID.:47:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-check-square-o'
-,p_security_scheme=>wwv_flow_imp.id(43000000000001990)
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'47'
-);
 end;
 /
 
@@ -46083,65 +46279,6 @@ wwv_flow_imp_shared.create_security_scheme(
   'plsql_function_body', 'return case when fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'') then 1 else 0 end = 1;')).to_clob
 ,p_error_message=>'No tiene permisos para ver la contabilidad.'
 ,p_caching=>'BY_USER_BY_PAGE_VIEW'
-);
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000002301)
-,p_list_item_display_sequence=>75
-,p_list_item_link_text=>'Contabilidad'
-,p_static_id=>'contabilidad-grupo'
-,p_list_item_link_target=>'f?p=&APP_ID.:51:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-book'
-,p_security_scheme=>wwv_flow_imp.id(43000000000002300)
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'50,51,52,53'
-);
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000002302)
-,p_list_item_display_sequence=>10
-,p_parent_list_item_id=>wwv_flow_imp.id(43000000000002301)
-,p_list_item_link_text=>'Plan de cuentas'
-,p_static_id=>'plan-cuentas'
-,p_list_item_link_target=>'f?p=&APP_ID.:50:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-sitemap'
-,p_security_scheme=>wwv_flow_imp.id(43000000000002300)
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'50'
-);
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000002303)
-,p_list_item_display_sequence=>20
-,p_parent_list_item_id=>wwv_flow_imp.id(43000000000002301)
-,p_list_item_link_text=>'Asientos'
-,p_static_id=>'asientos'
-,p_list_item_link_target=>'f?p=&APP_ID.:51:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-pencil-square-o'
-,p_security_scheme=>wwv_flow_imp.id(43000000000002300)
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'51'
-);
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000002304)
-,p_list_item_display_sequence=>30
-,p_parent_list_item_id=>wwv_flow_imp.id(43000000000002301)
-,p_list_item_link_text=>'Cierre mensual'
-,p_static_id=>'cierre-mensual'
-,p_list_item_link_target=>'f?p=&APP_ID.:52:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-calendar-check-o'
-,p_security_scheme=>wwv_flow_imp.id(43000000000002300)
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'52'
-);
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000002305)
-,p_list_item_display_sequence=>40
-,p_parent_list_item_id=>wwv_flow_imp.id(43000000000002301)
-,p_list_item_link_text=>'Libros contables'
-,p_static_id=>'libros-contables'
-,p_list_item_link_target=>'f?p=&APP_ID.:53:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-table'
-,p_security_scheme=>wwv_flow_imp.id(43000000000002300)
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'53'
 );
 end;
 /
@@ -46553,18 +46690,6 @@ wwv_flow_imp_page.create_page_process(
 'end;'))
 ,p_process_clob_language=>'PLSQL'
 );
-wwv_flow_imp_shared.create_list_item(
- p_id=>wwv_flow_imp.id(43000000000002031)
-,p_list_item_display_sequence=>2
-,p_list_item_link_text=>'Costo de Inventario'
-,p_static_id=>'costos-inventario'
-,p_parent_list_item_id=>wwv_flow_imp.id(43000000000001991)
-,p_list_item_link_target=>'f?p=&APP_ID.:45:&APP_SESSION.::&DEBUG.:::'
-,p_list_item_icon=>'fa-calculator'
-,p_security_scheme=>wwv_flow_imp.id(43000000000001990)
-,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
-,p_list_item_current_for_pages=>'45'
-);
 end;
 /
 
@@ -46575,6 +46700,24 @@ wwv_flow_imp_page.create_page(
 ,p_name=>'Cajas y bancos'
 ,p_alias=>'CAJAS-BANCOS'
 ,p_step_title=>'Cajas y bancos'
+,p_javascript_code_onload=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'apex.jQuery(function ($) {',
+'    // Pestanas (2026-11-30, como en Conceptos de ISLR): se abre la que toca segun lo que hay en',
+'    // pantalla (editar, conciliacion abierta) o, si al guardar hubo un error, la del formulario.',
+'    // Se revisa cada 200 ms: el selector y el aviso de error se dibujan despues de este codigo.',
+'    var spxN = 0;',
+'    (function spxSel() {',
+'        var hayError = !!document.querySelector(".a-Notification--error");',
+'        var spxTab = (apex.item("P46_ID_CUENTA").getValue() || hayError) ? "43000000000002211" : null;',
+'        if (spxTab) {',
+'            var r = document.getElementById("R" + spxTab);',
+'            if (r && r.className.indexOf("apex-rds-element-selected") >= 0) { return; }',
+'            var a = document.querySelector("#R" + spxTab + "_tab a");',
+'            if (a) { a.click(); }',
+'        }',
+'        if (spxN++ < 20) { window.setTimeout(spxSel, 200); }',
+'    })();',
+'});'))
 ,p_warn_on_unsaved_changes=>'N'
 ,p_autocomplete_on_off=>'OFF'
 ,p_inline_css=>wwv_flow_string.join(wwv_flow_t_varchar2(
@@ -46595,6 +46738,14 @@ wwv_flow_imp_page.create_page(
 ,p_page_template_options=>'#DEFAULT#'
 ,p_protection_level=>'C'
 ,p_page_component_map=>'16'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002562)
+,p_plug_name=>'Cajas y bancos'
+,p_static_id=>'pestanas-46'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>5
+,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002210)
@@ -46668,6 +46819,7 @@ wwv_flow_imp_page.create_page_plug(
 ,p_lazy_loading=>false
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002211)
@@ -46677,6 +46829,7 @@ wwv_flow_imp_page.create_page_plug(
 ,p_plug_template=>4073835273271169698
 ,p_plug_display_sequence=>20
 ,p_plug_item_display_point=>'ABOVE'
+,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(43000000000002212)
@@ -47395,6 +47548,24 @@ wwv_flow_imp_page.create_page(
 ,p_name=>'Conciliacion bancaria'
 ,p_alias=>'CONCILIACION'
 ,p_step_title=>unistr('Conciliaci\00F3n bancaria')
+,p_javascript_code_onload=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'apex.jQuery(function ($) {',
+'    // Pestanas (2026-11-30, como en Conceptos de ISLR): se abre la que toca segun lo que hay en',
+'    // pantalla (editar, conciliacion abierta) o, si al guardar hubo un error, la del formulario.',
+'    // Se revisa cada 200 ms: el selector y el aviso de error se dibujan despues de este codigo.',
+'    var spxN = 0;',
+'    (function spxSel() {',
+'        var hayError = !!document.querySelector(".a-Notification--error");',
+'        var spxTab = apex.item("P48_ID_CONC").getValue() ? "43000000000002262" : (hayError ? "43000000000002261" : null);',
+'        if (spxTab) {',
+'            var r = document.getElementById("R" + spxTab);',
+'            if (r && r.className.indexOf("apex-rds-element-selected") >= 0) { return; }',
+'            var a = document.querySelector("#R" + spxTab + "_tab a");',
+'            if (a) { a.click(); }',
+'        }',
+'        if (spxN++ < 20) { window.setTimeout(spxSel, 200); }',
+'    })();',
+'});'))
 ,p_warn_on_unsaved_changes=>'N'
 ,p_autocomplete_on_off=>'OFF'
 ,p_javascript_code=>wwv_flow_string.join(wwv_flow_t_varchar2(
@@ -47477,6 +47648,14 @@ wwv_flow_imp_page.create_page(
 ,p_page_component_map=>'16'
 );
 wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002563)
+,p_plug_name=>unistr('Conciliaci\00F3n')
+,p_static_id=>'pestanas-48'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>5
+,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
+);
+wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002260)
 ,p_plug_name=>'Conciliaciones'
 ,p_static_id=>'conc-lista'
@@ -47520,6 +47699,7 @@ wwv_flow_imp_page.create_page_plug(
 ,p_lazy_loading=>false
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002261)
@@ -47529,6 +47709,7 @@ wwv_flow_imp_page.create_page_plug(
 ,p_plug_template=>4073835273271169698
 ,p_plug_display_sequence=>15
 ,p_plug_item_display_point=>'ABOVE'
+,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(43000000000002263)
@@ -47690,6 +47871,7 @@ wwv_flow_imp_page.create_page_plug(
 ,p_lazy_loading=>false
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(43000000000002267)
@@ -49830,6 +50012,1090 @@ wwv_flow_imp_page.create_page_process(
 '    apex_application.stop_apex_engine;',
 'end;'))
 ,p_process_clob_language=>'PLSQL'
+);
+end;
+/
+prompt --application/pages/page_00055
+begin
+wwv_flow_imp_page.create_page(
+ p_id=>55
+,p_name=>'Tasas de cambio'
+,p_alias=>'TASAS-CAMBIO'
+,p_step_title=>'Tasas de cambio'
+,p_javascript_code_onload=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'apex.jQuery(function ($) {',
+'    // Pestanas (2026-11-30, como en Conceptos de ISLR): se abre la que toca segun lo que hay en',
+'    // pantalla (editar, conciliacion abierta) o, si al guardar hubo un error, la del formulario.',
+'    // Se revisa cada 200 ms: el selector y el aviso de error se dibujan despues de este codigo.',
+'    var spxN = 0;',
+'    (function spxSel() {',
+'        var hayError = !!document.querySelector(".a-Notification--error");',
+'        var spxTab = hayError ? "4300000000002503" : null;',
+'        if (spxTab) {',
+'            var r = document.getElementById("R" + spxTab);',
+'            if (r && r.className.indexOf("apex-rds-element-selected") >= 0) { return; }',
+'            var a = document.querySelector("#R" + spxTab + "_tab a");',
+'            if (a) { a.click(); }',
+'        }',
+'        if (spxN++ < 20) { window.setTimeout(spxSel, 200); }',
+'    })();',
+'});'))
+,p_warn_on_unsaved_changes=>'N'
+,p_autocomplete_on_off=>'OFF'
+,p_inline_css=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'.t-Region-header { background: linear-gradient(135deg, #0076ce 0%, #005291 100%) !important;',
+'  border: none !important; padding: 0 14px !important; --ut-region-header-padding-y: 0.625rem !important; }',
+'.t-Region-header .t-Region-title, .t-Region-header .t-Region-title * { color: #ffffff !important;',
+'  font-weight: 600 !important; font-size: 0.95rem !important; }',
+'.spx-cc { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 10px; }',
+'.spx-cc th { text-align: left; padding: 7px 8px; border-bottom: 2px solid #d6e2ea; color: #0b4f7c; }',
+'.spx-cc td { padding: 5px 8px; border-bottom: 1px solid #eef2f5; vertical-align: middle; }',
+'.spx-cc .num, .spx-cc th.num { text-align: right; white-space: nowrap; }',
+'.spx-cc tr.spx-grp td { background: #f3f7fa; font-weight: 600; }',
+'.spx-cc tr.spx-tot td { border-top: 2px solid #94a3b8; font-weight: 600; }',
+'.spx-cc tr.spx-clic { cursor: pointer; } .spx-cc tr.spx-clic:hover td { background: #eaf3fb; }',
+'.spx-cc input { width: 100%; padding: 3px 6px; border: 1px solid #c9d6df; border-radius: 6px; font-size: 0.85rem; }',
+'.spx-cc input.num { text-align: right; }',
+'.spx-cc input:disabled { background: #f8fafc; color: #334155; border-color: #e2e8f0; }',
+'.spx-pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; background: #dbeafe; color: #1d4ed8; }',
+'.spx-pill.ok { background: #dcfce7; color: #15803d; } .spx-pill.off { background: #f1f5f9; color: #64748b; }',
+'.spx-pill.warn { background: #fef3c7; color: #92400e; }',
+'.spx-res { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 8px 0; }',
+'.spx-res div { border: 1px solid #e3e8ef; border-radius: 10px; padding: 8px 12px; background: #fff; }',
+'.spx-res small { display: block; font-size: 0.68rem; text-transform: uppercase; color: #64748b; letter-spacing: .05em; }',
+'.spx-res b { font-size: 1.1rem; } .spx-res .ok { color: #15803d; } .spx-res .mal { color: #b91c1c; }',
+'.spx-filtro { width: 100%; max-width: 420px; padding: 6px 10px; margin-bottom: 8px; border: 1px solid #c9d6df; border-radius: 8px; }',
+'.spx-ayuda { color: #475569; font-size: 0.85rem; margin: 4px 0 8px; }',
+'.spx-btn { padding: 4px 10px; border: 1px solid #0076ce; border-radius: 6px; background: #fff; color: #0076ce; cursor: pointer; }',
+'.spx-btn:hover { background: #0076ce; color: #fff; }'))
+,p_step_template=>4073832297226169690
+,p_page_template_options=>'#DEFAULT#'
+,p_protection_level=>'C'
+,p_page_component_map=>'16'
+);
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(4300000000002501)
+,p_process_sequence=>1
+,p_process_point=>'BEFORE_HEADER'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Valida rol tasas de cambio'
+,p_static_id=>'valida-rol-tasas'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,FACTURACION,CONSULTA,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta pagina.'');',
+'    end if;',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002564)
+,p_plug_name=>'Tasas de cambio'
+,p_static_id=>'pestanas-55'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>5
+,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(4300000000002502)
+,p_plug_name=>'Tasas del BCV'
+,p_static_id=>'tasas-lista'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>10
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_html clob;',
+'    function n(x number) return varchar2 is',
+'    begin',
+'        return case when x is null then ''&mdash;'' else to_char(x, ''FM999G999G990D0000'') end;',
+'    end;',
+'begin',
+'    -- la traza se guarda en UTC; se muestra en hora de Venezuela (la tarea corre a las 6:00 p. m.)',
+'    for l in (select to_char(from_tz(cast(ejecutado_el as timestamp), ''UTC'') at time zone ''America/Caracas'',',
+'                             ''DD/MM/YYYY HH12:MI AM'', ''nls_date_language=american'') cuando, origen, resultado, mensaje',
+'                from log_tasas_bcv order by id desc fetch first 1 rows only) loop',
+'        v_html := ''<p class="spx-ayuda">Las tasas del BCV se cargan solas todos los d&iacute;as a las 6:00 p. m. ''',
+'            || ''&Uacute;ltima actualizaci&oacute;n: <b>'' || l.cuando || ''</b> ('' || sys.htf.escape_sc(lower(l.resultado))',
+'            || '': '' || sys.htf.escape_sc(l.mensaje) || ''). Son las mismas para todas las empresas.</p>'';',
+'    end loop;',
+'    v_html := v_html || ''<table class="spx-cc"><thead><tr><th>Fecha</th><th class="num">USD</th>''',
+'        || ''<th class="num">EUR</th><th class="num">MXN</th><th>Origen</th></tr></thead><tbody>'';',
+'    for r in (select fecha_vigencia f,',
+'                     max(case when moneda_origen = ''USD'' then tasa_cambio end) usd,',
+'                     max(case when moneda_origen = ''EUR'' then tasa_cambio end) eur,',
+'                     max(case when moneda_origen = ''MXN'' then tasa_cambio end) mxn,',
+'                     max(case when to_char(creado_el, ''HH24'') = ''22'' then ''BCV (autom&aacute;tica)'' else ''Cargada'' end) origen',
+'                from tipo_cambio',
+'               where moneda_destino = ''VES'' and tipo_tasa = ''REAL''',
+'                 and fecha_vigencia >= trunc(sysdate) - 45',
+'               group by fecha_vigencia',
+'               order by fecha_vigencia desc) loop',
+'        v_html := v_html || ''<tr><td>'' || to_char(r.f, ''DD/MM/YYYY'') || '' '' || to_char(r.f, ''Dy'', ''nls_date_language=spanish'')',
+'            || ''</td><td class="num">'' || n(r.usd) || ''</td><td class="num">'' || n(r.eur)',
+'            || ''</td><td class="num">'' || n(r.mxn) || ''</td><td>'' || r.origen || ''</td></tr>'';',
+'    end loop;',
+'    return v_html || ''</tbody></table><p class="spx-ayuda">Bol&iacute;vares por unidad de cada moneda. ''',
+'        || ''El s&aacute;bado y el domingo vale la tasa del viernes (el BCV no publica).</p>'';',
+'end;'))
+,p_lazy_loading=>false
+,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
+,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(4300000000002503)
+,p_plug_name=>'Cargar o corregir una tasa'
+,p_static_id=>'tasas-form'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>20
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_display_condition_type=>'EXPRESSION'
+,p_plug_display_when_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'')'
+,p_plug_display_when_cond2=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002504)
+,p_name=>'P55_MONEDA'
+,p_item_sequence=>10
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002503)
+,p_prompt=>'Moneda'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_lov=>'STATIC2:USD;USD,EUR;EUR,MXN;MXN'
+,p_item_default=>'USD'
+,p_lov_display_null=>'NO'
+,p_cHeight=>1
+,p_colspan=>3
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002505)
+,p_name=>'P55_FECHA'
+,p_item_sequence=>20
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002503)
+,p_prompt=>'Fecha'
+,p_display_as=>'NATIVE_DATE_PICKER_APEX'
+,p_item_default_type=>'SQL_QUERY'
+,p_item_default=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'select trunc(sysdate) from dual'))
+,p_format_mask=>'DD/MM/YYYY'
+,p_cSize=>20
+,p_colspan=>3
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'display_as', 'POPUP',
+  'max_date', 'NONE',
+  'min_date', 'NONE',
+  'multiple_months', 'N',
+  'show_time', 'N',
+  'use_defaults', 'Y')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002506)
+,p_name=>'P55_TASA'
+,p_item_sequence=>30
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002503)
+,p_prompt=>'Tasa (Bs por unidad)'
+,p_display_as=>'NATIVE_TEXT_FIELD'
+,p_cSize=>30
+,p_cMaxlength=>400
+,p_colspan=>3
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_help_text=>'Bolivares por unidad, con coma decimal. Ejemplo: 926,3592.'
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(4300000000002507)
+,p_button_sequence=>40
+,p_button_plug_id=>wwv_flow_imp.id(4300000000002503)
+,p_button_name=>'BTN_GUARDAR_TASA'
+,p_static_id=>'btn-guardar-tasa'
+,p_button_action=>'SUBMIT'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'Y'
+,p_button_image_alt=>'Guardar tasa'
+,p_icon_css_classes=>'fa-save'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(4300000000002508)
+,p_button_sequence=>50
+,p_button_plug_id=>wwv_flow_imp.id(4300000000002503)
+,p_button_name=>'BTN_TRAER_BCV'
+,p_static_id=>'btn-traer-bcv'
+,p_button_action=>'SUBMIT'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'N'
+,p_button_image_alt=>'Traer del BCV ahora'
+,p_icon_css_classes=>'fa-refresh'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(4300000000002509)
+,p_process_sequence=>10
+,p_process_point=>'AFTER_SUBMIT'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Guardar tasa'
+,p_static_id=>'guardar-tasa'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_mon  varchar2(3) := upper(:P55_MONEDA);',
+'    v_f    date := to_date(:P55_FECHA, ''DD/MM/YYYY'');',
+'    v_tasa number := round(fn_clean_num(:P55_TASA), 6);',
+'    v_ult  date;',
+'    v_ant  number;',
+'    v_n    number;',
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta accion.'');',
+'    end if;',
+'    if v_mon not in (''USD'', ''EUR'', ''MXN'') then',
+'        raise_application_error(-20196, ''Elige la moneda.'');',
+'    end if;',
+'    if v_f is null or v_f > trunc(sysdate) then',
+'        raise_application_error(-20196, ''La fecha no puede quedar vacia ni ser futura.'');',
+'    end if;',
+'    if nvl(v_tasa, 0) <= 0 then',
+'        raise_application_error(-20196, ''Escribe la tasa en bolivares por unidad (mayor que cero).'');',
+'    end if;',
+'    -- Control de decimales: la tasa nueva no puede alejarse mucho de la anterior.',
+'    select max(tasa_cambio) keep (dense_rank last order by fecha_vigencia) into v_ant',
+'      from tipo_cambio where moneda_origen = v_mon and moneda_destino = ''VES'' and tipo_tasa = ''REAL''',
+'       and fecha_vigencia < v_f;',
+'    if v_ant > 0 and (v_tasa > v_ant * 1.5 or v_tasa < v_ant / 1.5) then',
+'        raise_application_error(-20196, ''La tasa '' || to_char(v_tasa) || '' se aleja mucho de la anterior (''',
+'            || to_char(v_ant) || ''). Revisa los decimales: usa la coma para los decimales.'');',
+'    end if;',
+'    select count(*), max(fecha_vigencia) into v_n, v_ult from tipo_cambio',
+'     where moneda_origen = v_mon and moneda_destino = ''VES'' and tipo_tasa = ''REAL'' and fecha_vigencia >= v_f;',
+'    select count(*) into v_n from tipo_cambio',
+'     where moneda_origen = v_mon and moneda_destino = ''VES'' and tipo_tasa = ''REAL'' and fecha_vigencia = v_f;',
+'    if v_n > 0 then',
+'        -- Solo se corrige la ULTIMA tasa: cambiar una vieja alteraria documentos y asientos ya hechos.',
+'        if v_f < v_ult then',
+'            raise_application_error(-20196, ''Ya hay tasas posteriores al '' || to_char(v_f, ''DD/MM/YYYY'')',
+'                || '': solo se puede corregir la ultima tasa cargada.'');',
+'        end if;',
+'        update tipo_cambio set tasa_cambio = v_tasa, creado_el = systimestamp',
+'         where moneda_origen = v_mon and moneda_destino = ''VES'' and tipo_tasa = ''REAL'' and fecha_vigencia = v_f;',
+'        apex_application.g_print_success_message := ''Tasa del '' || to_char(v_f, ''DD/MM/YYYY'') || '' corregida.'';',
+'    else',
+'        insert into tipo_cambio (moneda_origen, moneda_destino, tipo_tasa, tasa_cambio, fecha_vigencia, creado_el)',
+'        values (v_mon, ''VES'', ''REAL'', v_tasa, v_f, systimestamp);',
+'        apex_application.g_print_success_message := ''Tasa del '' || to_char(v_f, ''DD/MM/YYYY'') || '' cargada.'';',
+'    end if;',
+'    apex_util.set_session_state(''P55_TASA'', null);',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+,p_process_when_button_id=>wwv_flow_imp.id(4300000000002507)
+);
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(4300000000002510)
+,p_process_sequence=>20
+,p_process_point=>'AFTER_SUBMIT'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Traer tasas del BCV'
+,p_static_id=>'traer-bcv'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta accion.'');',
+'    end if;',
+'    prc_job_tasas_bcv;',
+'    apex_application.g_print_success_message := ''Consulta al BCV hecha: revisa la ultima actualizacion.'';',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+,p_process_when_button_id=>wwv_flow_imp.id(4300000000002508)
+);
+end;
+/
+prompt --application/pages/page_00056
+begin
+wwv_flow_imp_page.create_page(
+ p_id=>56
+,p_name=>'Alicuotas de impuestos'
+,p_alias=>'ALICUOTAS'
+,p_step_title=>unistr('Al\00EDcuotas de impuestos')
+,p_javascript_code_onload=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'apex.jQuery(function ($) {',
+'    // Pestanas (2026-11-30, como en Conceptos de ISLR): se abre la que toca segun lo que hay en',
+'    // pantalla (editar, conciliacion abierta) o, si al guardar hubo un error, la del formulario.',
+'    // Se revisa cada 200 ms: el selector y el aviso de error se dibujan despues de este codigo.',
+'    var spxN = 0;',
+'    (function spxSel() {',
+'        var hayError = !!document.querySelector(".a-Notification--error");',
+'        var spxTab = apex.item("P56_TAB").getValue() || (hayError ? "4300000000002524" : null);',
+'        if (spxTab) {',
+'            var r = document.getElementById("R" + spxTab);',
+'            if (r && r.className.indexOf("apex-rds-element-selected") >= 0) { return; }',
+'            var a = document.querySelector("#R" + spxTab + "_tab a");',
+'            if (a) { a.click(); }',
+'        }',
+'        if (spxN++ < 20) { window.setTimeout(spxSel, 200); }',
+'    })();',
+'});'))
+,p_warn_on_unsaved_changes=>'N'
+,p_autocomplete_on_off=>'OFF'
+,p_inline_css=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'.t-Region-header { background: linear-gradient(135deg, #0076ce 0%, #005291 100%) !important;',
+'  border: none !important; padding: 0 14px !important; --ut-region-header-padding-y: 0.625rem !important; }',
+'.t-Region-header .t-Region-title, .t-Region-header .t-Region-title * { color: #ffffff !important;',
+'  font-weight: 600 !important; font-size: 0.95rem !important; }',
+'.spx-cc { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 10px; }',
+'.spx-cc th { text-align: left; padding: 7px 8px; border-bottom: 2px solid #d6e2ea; color: #0b4f7c; }',
+'.spx-cc td { padding: 5px 8px; border-bottom: 1px solid #eef2f5; vertical-align: middle; }',
+'.spx-cc .num, .spx-cc th.num { text-align: right; white-space: nowrap; }',
+'.spx-cc tr.spx-grp td { background: #f3f7fa; font-weight: 600; }',
+'.spx-cc tr.spx-tot td { border-top: 2px solid #94a3b8; font-weight: 600; }',
+'.spx-cc tr.spx-clic { cursor: pointer; } .spx-cc tr.spx-clic:hover td { background: #eaf3fb; }',
+'.spx-cc input { width: 100%; padding: 3px 6px; border: 1px solid #c9d6df; border-radius: 6px; font-size: 0.85rem; }',
+'.spx-cc input.num { text-align: right; }',
+'.spx-cc input:disabled { background: #f8fafc; color: #334155; border-color: #e2e8f0; }',
+'.spx-pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; background: #dbeafe; color: #1d4ed8; }',
+'.spx-pill.ok { background: #dcfce7; color: #15803d; } .spx-pill.off { background: #f1f5f9; color: #64748b; }',
+'.spx-pill.warn { background: #fef3c7; color: #92400e; }',
+'.spx-res { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 8px 0; }',
+'.spx-res div { border: 1px solid #e3e8ef; border-radius: 10px; padding: 8px 12px; background: #fff; }',
+'.spx-res small { display: block; font-size: 0.68rem; text-transform: uppercase; color: #64748b; letter-spacing: .05em; }',
+'.spx-res b { font-size: 1.1rem; } .spx-res .ok { color: #15803d; } .spx-res .mal { color: #b91c1c; }',
+'.spx-filtro { width: 100%; max-width: 420px; padding: 6px 10px; margin-bottom: 8px; border: 1px solid #c9d6df; border-radius: 8px; }',
+'.spx-ayuda { color: #475569; font-size: 0.85rem; margin: 4px 0 8px; }',
+'.spx-btn { padding: 4px 10px; border: 1px solid #0076ce; border-radius: 6px; background: #fff; color: #0076ce; cursor: pointer; }',
+'.spx-btn:hover { background: #0076ce; color: #fff; }'))
+,p_step_template=>4073832297226169690
+,p_page_template_options=>'#DEFAULT#'
+,p_protection_level=>'C'
+,p_page_component_map=>'16'
+);
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(4300000000002521)
+,p_process_sequence=>1
+,p_process_point=>'BEFORE_HEADER'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Valida rol alicuotas'
+,p_static_id=>'valida-rol-alicuotas'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta pagina.'');',
+'    end if;',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+);
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(4300000000002522)
+,p_process_sequence=>10
+,p_process_point=>'BEFORE_HEADER'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Carga el impuesto'
+,p_static_id=>'carga-impuesto'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_id number := nullif(fn_clean_num(:P56_ID_IMPUESTO), 0);',
+'begin',
+'    if v_id is null or nvl(:REQUEST, ''#'') <> ''EDITAR'' then',
+'        return;',
+'    end if;',
+'    for r in (select * from impuestos where id_impuesto = v_id) loop',
+'        apex_util.set_session_state(''P56_CODIGO'', r.cod_impuesto);',
+'        apex_util.set_session_state(''P56_NOMBRE'', r.nombre_impuesto);',
+'        apex_util.set_session_state(''P56_PORCENTAJE'', to_char(r.porcentage, ''FM990D00''));',
+'        apex_util.set_session_state(''P56_APLICA_EN'', r.aplica_en);',
+'        apex_util.set_session_state(''P56_ESTADO'', r.estado);',
+'        apex_util.set_session_state(''P56_DESDE'', to_char(r.fecha_inicio, ''DD/MM/YYYY''));',
+'        apex_util.set_session_state(''P56_HASTA'', to_char(r.fecha_fin, ''DD/MM/YYYY''));',
+'    end loop;',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(4300000000002560)
+,p_plug_name=>'Impuestos'
+,p_static_id=>'alicuotas-selector'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>5
+,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(4300000000002523)
+,p_plug_name=>'Impuestos del pais'
+,p_static_id=>'alicuotas-lista'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>10
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_emp  number := fn_clean_num(:F_EMPRESA_ACTIVA);',
+'    v_pais varchar2(2);',
+'    v_html clob;',
+'    v_ed   boolean := fn_tiene_rol(''ADMIN,GERENCIA,PRUEBA'');',
+'begin',
+'    if nvl(v_emp, 0) = 0 then',
+'        return ''<p>Elige la empresa en la barra de arriba.</p>'';',
+'    end if;',
+'    select cod_pais into v_pais from empresas where id_empresa = v_emp;',
+'    v_html := ''<p class="spx-ayuda">Impuestos de <b>'' || v_pais || ''</b>: valen para todas las empresas del pa&iacute;s. ''',
+'        || ''Cambiar un porcentaje afecta a los documentos nuevos; los ya emitidos conservan el suyo.</p>''',
+'        || ''<table class="spx-cc"><thead><tr><th>C&oacute;digo</th><th>Nombre</th><th class="num">%</th>''',
+'        || ''<th>Se aplica en</th><th>Vigencia</th><th>Estado</th><th></th></tr></thead><tbody>'';',
+'    for r in (select * from impuestos where cod_pais = v_pais order by estado, cod_impuesto) loop',
+'        v_html := v_html || ''<tr><td>'' || sys.htf.escape_sc(r.cod_impuesto) || ''</td><td>'' || sys.htf.escape_sc(r.nombre_impuesto)',
+'            || ''</td><td class="num">'' || to_char(r.porcentage, ''FM990D00'') || ''</td><td>''',
+'            || case r.aplica_en when ''CABECERA'' then ''El documento (cobro o pago)'' else ''Cada l&iacute;nea'' end',
+'            || ''</td><td>'' || to_char(r.fecha_inicio, ''DD/MM/YYYY'') || case when r.fecha_fin is not null then '' al '' || to_char(r.fecha_fin, ''DD/MM/YYYY'') end',
+'            || ''</td><td><span class="spx-pill'' || case when r.estado = ''ACTIVO'' then '' ok'' else '' off'' end || ''">''',
+'            || initcap(r.estado) || ''</span></td><td>''',
+'            || case when v_ed then ''<a href="'' || apex_page.get_url(p_page => 56, p_request => ''EDITAR'',',
+'                   p_items => ''P56_ID_IMPUESTO,P56_TAB'', p_values => r.id_impuesto || '',4300000000002524'')',
+'                   || ''"><span class="fa fa-pencil"></span> Editar</a>'' end || ''</td></tr>'';',
+'    end loop;',
+'    return v_html || ''</tbody></table>'';',
+'end;'))
+,p_lazy_loading=>false
+,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
+,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(4300000000002524)
+,p_plug_name=>'Impuesto'
+,p_static_id=>'alicuotas-form'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>20
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_display_condition_type=>'EXPRESSION'
+,p_plug_display_when_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,PRUEBA'')'
+,p_plug_display_when_cond2=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002561)
+,p_name=>'P56_TAB'
+,p_item_sequence=>2
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002523)
+,p_is_persistent=>'N'
+,p_display_as=>'NATIVE_HIDDEN'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'value_protected', 'N')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002525)
+,p_name=>'P56_ID_IMPUESTO'
+,p_item_sequence=>5
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002524)
+,p_display_as=>'NATIVE_HIDDEN'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002526)
+,p_name=>'P56_CODIGO'
+,p_item_sequence=>10
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002524)
+,p_prompt=>unistr('C\00F3digo')
+,p_display_as=>'NATIVE_TEXT_FIELD'
+,p_cSize=>30
+,p_cMaxlength=>400
+,p_colspan=>3
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_read_only_when_type=>'PLSQL_EXPRESSION'
+,p_read_only_when=>'nullif(fn_clean_num(:P56_ID_IMPUESTO), 0) is not null'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002527)
+,p_name=>'P56_NOMBRE'
+,p_item_sequence=>20
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002524)
+,p_prompt=>'Nombre'
+,p_display_as=>'NATIVE_TEXT_FIELD'
+,p_cSize=>30
+,p_cMaxlength=>400
+,p_colspan=>5
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002528)
+,p_name=>'P56_PORCENTAJE'
+,p_item_sequence=>30
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002524)
+,p_prompt=>'Porcentaje'
+,p_display_as=>'NATIVE_TEXT_FIELD'
+,p_cSize=>30
+,p_cMaxlength=>400
+,p_colspan=>2
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002529)
+,p_name=>'P56_APLICA_EN'
+,p_item_sequence=>40
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002524)
+,p_prompt=>'Se aplica en'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_lov=>unistr('STATIC2:Cada l\00EDnea;LINEA,El documento;CABECERA')
+,p_item_default=>'LINEA'
+,p_lov_display_null=>'NO'
+,p_cHeight=>1
+,p_colspan=>2
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002530)
+,p_name=>'P56_ESTADO'
+,p_item_sequence=>50
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002524)
+,p_prompt=>'Estado'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_lov=>'STATIC2:Activo;ACTIVO,Inactivo;INACTIVO'
+,p_item_default=>'ACTIVO'
+,p_lov_display_null=>'NO'
+,p_cHeight=>1
+,p_colspan=>3
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002531)
+,p_name=>'P56_DESDE'
+,p_item_sequence=>60
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002524)
+,p_prompt=>'Vigente desde'
+,p_display_as=>'NATIVE_DATE_PICKER_APEX'
+,p_item_default_type=>'SQL_QUERY'
+,p_item_default=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'select trunc(sysdate) from dual'))
+,p_format_mask=>'DD/MM/YYYY'
+,p_cSize=>20
+,p_colspan=>3
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'display_as', 'POPUP',
+  'max_date', 'NONE',
+  'min_date', 'NONE',
+  'multiple_months', 'N',
+  'show_time', 'N',
+  'use_defaults', 'Y')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002532)
+,p_name=>'P56_HASTA'
+,p_item_sequence=>70
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002524)
+,p_prompt=>'Hasta (opcional)'
+,p_display_as=>'NATIVE_DATE_PICKER_APEX'
+,p_item_default_type=>'SQL_QUERY'
+,p_item_default=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'select null from dual'))
+,p_format_mask=>'DD/MM/YYYY'
+,p_cSize=>20
+,p_colspan=>3
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'display_as', 'POPUP',
+  'max_date', 'NONE',
+  'min_date', 'NONE',
+  'multiple_months', 'N',
+  'show_time', 'N',
+  'use_defaults', 'Y')).to_clob
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(4300000000002533)
+,p_button_sequence=>80
+,p_button_plug_id=>wwv_flow_imp.id(4300000000002524)
+,p_button_name=>'BTN_GUARDAR_IMPUESTO'
+,p_static_id=>'btn-guardar-impuesto'
+,p_button_action=>'SUBMIT'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'Y'
+,p_button_image_alt=>'Guardar'
+,p_icon_css_classes=>'fa-save'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(4300000000002534)
+,p_button_sequence=>90
+,p_button_plug_id=>wwv_flow_imp.id(4300000000002524)
+,p_button_name=>'BTN_NUEVO_IMPUESTO'
+,p_static_id=>'btn-nuevo-impuesto'
+,p_button_action=>'REDIRECT_URL'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'N'
+,p_button_image_alt=>'Nuevo impuesto'
+,p_icon_css_classes=>'fa-plus'
+,p_button_redirect_url=>'f?p=&APP_ID.:56:&APP_SESSION.::&DEBUG.:56:P56_TAB:4300000000002524'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(4300000000002535)
+,p_process_sequence=>10
+,p_process_point=>'AFTER_SUBMIT'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Guardar impuesto'
+,p_static_id=>'guardar-impuesto'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_id   number := nullif(fn_clean_num(:P56_ID_IMPUESTO), 0);',
+'    v_emp  number := fn_clean_num(:F_EMPRESA_ACTIVA);',
+'    v_pais varchar2(2);',
+'    v_cod  varchar2(30) := upper(trim(:P56_CODIGO));',
+'    v_pct  number := fn_clean_num(:P56_PORCENTAJE);',
+'    v_n    number;',
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta accion.'');',
+'    end if;',
+'    select cod_pais into v_pais from empresas where id_empresa = v_emp;',
+'    if v_cod is null or trim(:P56_NOMBRE) is null then',
+'        raise_application_error(-20197, ''Escribe el codigo y el nombre del impuesto.'');',
+'    end if;',
+'    if v_pct is null or v_pct < 0 or v_pct > 100 then',
+'        raise_application_error(-20197, ''El porcentaje debe estar entre 0 y 100.'');',
+'    end if;',
+'    select count(*) into v_n from impuestos',
+'     where cod_pais = v_pais and upper(cod_impuesto) = v_cod and id_impuesto <> nvl(v_id, -1);',
+'    if v_n > 0 then',
+'        raise_application_error(-20197, ''Ya hay un impuesto con el codigo '' || v_cod || '' en '' || v_pais || ''.'');',
+'    end if;',
+'    if v_id is null then',
+'        insert into impuestos (cod_pais, cod_impuesto, nombre_impuesto, porcentage, es_retencion, estado,',
+'                               fecha_inicio, fecha_fin, aplica_en)',
+'        values (v_pais, v_cod, trim(:P56_NOMBRE), v_pct, ''N'', nvl(:P56_ESTADO, ''ACTIVO''),',
+'                nvl(to_date(:P56_DESDE, ''DD/MM/YYYY''), trunc(sysdate)), to_date(:P56_HASTA, ''DD/MM/YYYY''),',
+'                nvl(:P56_APLICA_EN, ''LINEA''));',
+'    else',
+'        -- El codigo no cambia: los calculos (IGTF, exento) lo buscan por codigo.',
+'        update impuestos set nombre_impuesto = trim(:P56_NOMBRE), porcentage = v_pct,',
+'               estado = nvl(:P56_ESTADO, ''ACTIVO''), aplica_en = nvl(:P56_APLICA_EN, ''LINEA''),',
+'               fecha_inicio = nvl(to_date(:P56_DESDE, ''DD/MM/YYYY''), fecha_inicio),',
+'               fecha_fin = to_date(:P56_HASTA, ''DD/MM/YYYY'')',
+'         where id_impuesto = v_id and cod_pais = v_pais;',
+'    end if;',
+'    apex_util.set_session_state(''P56_ID_IMPUESTO'', null);',
+'    apex_application.g_print_success_message := ''Impuesto '' || v_cod || '' guardado.'';',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+,p_process_when_button_id=>wwv_flow_imp.id(4300000000002533)
+);
+end;
+/
+prompt --application/pages/page_00057
+begin
+wwv_flow_imp_page.create_page(
+ p_id=>57
+,p_name=>'Comprobantes de retencion'
+,p_alias=>'RETENCIONES'
+,p_step_title=>unistr('Comprobantes de retenci\00F3n')
+,p_warn_on_unsaved_changes=>'N'
+,p_autocomplete_on_off=>'OFF'
+,p_inline_css=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'.t-Region-header { background: linear-gradient(135deg, #0076ce 0%, #005291 100%) !important;',
+'  border: none !important; padding: 0 14px !important; --ut-region-header-padding-y: 0.625rem !important; }',
+'.t-Region-header .t-Region-title, .t-Region-header .t-Region-title * { color: #ffffff !important;',
+'  font-weight: 600 !important; font-size: 0.95rem !important; }',
+'.spx-cc { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 10px; }',
+'.spx-cc th { text-align: left; padding: 7px 8px; border-bottom: 2px solid #d6e2ea; color: #0b4f7c; }',
+'.spx-cc td { padding: 5px 8px; border-bottom: 1px solid #eef2f5; vertical-align: middle; }',
+'.spx-cc .num, .spx-cc th.num { text-align: right; white-space: nowrap; }',
+'.spx-cc tr.spx-grp td { background: #f3f7fa; font-weight: 600; }',
+'.spx-cc tr.spx-tot td { border-top: 2px solid #94a3b8; font-weight: 600; }',
+'.spx-cc tr.spx-clic { cursor: pointer; } .spx-cc tr.spx-clic:hover td { background: #eaf3fb; }',
+'.spx-cc input { width: 100%; padding: 3px 6px; border: 1px solid #c9d6df; border-radius: 6px; font-size: 0.85rem; }',
+'.spx-cc input.num { text-align: right; }',
+'.spx-cc input:disabled { background: #f8fafc; color: #334155; border-color: #e2e8f0; }',
+'.spx-pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; background: #dbeafe; color: #1d4ed8; }',
+'.spx-pill.ok { background: #dcfce7; color: #15803d; } .spx-pill.off { background: #f1f5f9; color: #64748b; }',
+'.spx-pill.warn { background: #fef3c7; color: #92400e; }',
+'.spx-res { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 8px 0; }',
+'.spx-res div { border: 1px solid #e3e8ef; border-radius: 10px; padding: 8px 12px; background: #fff; }',
+'.spx-res small { display: block; font-size: 0.68rem; text-transform: uppercase; color: #64748b; letter-spacing: .05em; }',
+'.spx-res b { font-size: 1.1rem; } .spx-res .ok { color: #15803d; } .spx-res .mal { color: #b91c1c; }',
+'.spx-filtro { width: 100%; max-width: 420px; padding: 6px 10px; margin-bottom: 8px; border: 1px solid #c9d6df; border-radius: 8px; }',
+'.spx-ayuda { color: #475569; font-size: 0.85rem; margin: 4px 0 8px; }',
+'.spx-btn { padding: 4px 10px; border: 1px solid #0076ce; border-radius: 6px; background: #fff; color: #0076ce; cursor: pointer; }',
+'.spx-btn:hover { background: #0076ce; color: #fff; }'))
+,p_step_template=>4073832297226169690
+,p_page_template_options=>'#DEFAULT#'
+,p_protection_level=>'C'
+,p_page_component_map=>'16'
+);
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(4300000000002541)
+,p_process_sequence=>1
+,p_process_point=>'BEFORE_HEADER'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Valida rol retenciones'
+,p_static_id=>'valida-rol-retenciones'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,ALMACEN,CONSULTA,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta pagina.'');',
+'    end if;',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(4300000000002542)
+,p_plug_name=>'Filtros'
+,p_static_id=>'retenciones-filtros'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>10
+,p_plug_item_display_point=>'ABOVE'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002543)
+,p_name=>'P57_DESDE'
+,p_item_sequence=>10
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002542)
+,p_prompt=>'Desde'
+,p_display_as=>'NATIVE_DATE_PICKER_APEX'
+,p_item_default_type=>'SQL_QUERY'
+,p_item_default=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'select trunc(sysdate, ''MM'') from dual'))
+,p_format_mask=>'DD/MM/YYYY'
+,p_cSize=>20
+,p_colspan=>3
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'display_as', 'POPUP',
+  'max_date', 'NONE',
+  'min_date', 'NONE',
+  'multiple_months', 'N',
+  'show_time', 'N',
+  'use_defaults', 'Y')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002544)
+,p_name=>'P57_HASTA'
+,p_item_sequence=>20
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002542)
+,p_prompt=>'Hasta'
+,p_display_as=>'NATIVE_DATE_PICKER_APEX'
+,p_item_default_type=>'SQL_QUERY'
+,p_item_default=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'select last_day(trunc(sysdate)) from dual'))
+,p_format_mask=>'DD/MM/YYYY'
+,p_cSize=>20
+,p_colspan=>3
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'display_as', 'POPUP',
+  'max_date', 'NONE',
+  'min_date', 'NONE',
+  'multiple_months', 'N',
+  'show_time', 'N',
+  'use_defaults', 'Y')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(4300000000002545)
+,p_name=>'P57_TIPO'
+,p_item_sequence=>30
+,p_item_plug_id=>wwv_flow_imp.id(4300000000002542)
+,p_prompt=>'Tipo'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_lov=>'STATIC2:Todas;TODAS,IVA;IVA,ISLR;ISLR'
+,p_item_default=>'TODAS'
+,p_lov_display_null=>'NO'
+,p_cHeight=>1
+,p_colspan=>3
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(4300000000002546)
+,p_button_sequence=>40
+,p_button_plug_id=>wwv_flow_imp.id(4300000000002542)
+,p_button_name=>'BTN_VER_RETENCIONES'
+,p_static_id=>'btn-ver-retenciones'
+,p_button_action=>'SUBMIT'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'Y'
+,p_button_image_alt=>'Ver'
+,p_icon_css_classes=>'fa-search'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(4300000000002547)
+,p_plug_name=>unistr('Comprobantes de retenci\00F3n')
+,p_static_id=>'retenciones-lista'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>20
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_emp  number := fn_clean_num(:F_EMPRESA_ACTIVA);',
+'    v_desde date := nvl(to_date(:P57_DESDE, ''DD/MM/YYYY''), trunc(sysdate, ''MM''));',
+'    v_hasta date := nvl(to_date(:P57_HASTA, ''DD/MM/YYYY''), last_day(trunc(sysdate)));',
+'    v_tipo  varchar2(10) := nvl(:P57_TIPO, ''TODAS'');',
+'    v_html  clob;',
+'    v_n     number := 0;',
+'    function n(x number) return varchar2 is',
+'    begin',
+'        return to_char(nvl(x, 0), ''FM999G999G999G990D00'');',
+'    end;',
+'begin',
+'    if nvl(v_emp, 0) = 0 then',
+'        return ''<p>Elige la empresa en la barra de arriba.</p>'';',
+'    end if;',
+'    v_html := ''<table class="spx-cc"><thead><tr><th>Tipo</th><th>Comprobante</th><th>Fecha</th>''',
+'        || ''<th>Proveedor</th><th>RIF</th><th>Compra</th><th class="num">Base (Bs)</th>''',
+'        || ''<th class="num">Retenido (Bs)</th><th>Estado</th><th></th></tr></thead><tbody>'';',
+'    for r in (select r.id_retencion, r.tipo, r.numero_comprobante, r.fecha_emision, r.base_imponible_bs,',
+'                     r.retenido_bs, r.estado, r.id_compra, p.razon_social, p.rif, co.folio_factura',
+'                from retenciones r',
+'                join proveedores p on p.id_proveedor = r.id_proveedor',
+'                left join compras co on co.id_compra = r.id_compra',
+'               where r.id_empresa = v_emp',
+'                 and r.fecha_emision >= v_desde and r.fecha_emision < v_hasta + 1',
+'                 and (v_tipo = ''TODAS'' or r.tipo = v_tipo)',
+'               order by r.tipo, r.numero_comprobante) loop',
+'        v_n := v_n + 1;',
+'        v_html := v_html || ''<tr><td><span class="spx-pill">'' || r.tipo || ''</span></td><td>'' || r.numero_comprobante',
+'            || ''</td><td>'' || to_char(r.fecha_emision, ''DD/MM/YYYY'') || ''</td><td>'' || sys.htf.escape_sc(r.razon_social)',
+'            || ''</td><td>'' || sys.htf.escape_sc(fn_formato_rif(r.rif)) || ''</td><td>''',
+'            || case when r.id_compra is not null then ''<a href="'' || apex_page.get_url(p_page => 28,',
+'                   p_items => ''P28_ID_COMPRA,P28_VOLVER'', p_values => r.id_compra || '',57'') || ''">''',
+'                   || sys.htf.escape_sc(r.folio_factura) || ''</a>'' end',
+'            || ''</td><td class="num">'' || n(r.base_imponible_bs) || ''</td><td class="num">'' || n(r.retenido_bs)',
+'            || ''</td><td><span class="spx-pill'' || case when r.estado = ''EMITIDO'' then '' ok'' else '' off'' end || ''">''',
+'            || initcap(r.estado) || ''</span></td><td>''',
+'            || case when r.id_compra is not null then ''<a href="'' || apex_page.get_url(p_page => 31,',
+'                   p_items => ''P31_ID_COMPRA,P31_TIPO,P31_VOLVER'', p_values => r.id_compra || '','' || r.tipo || '',57'')',
+'                   || ''"><span class="fa fa-print"></span> Comprobante</a>'' end || ''</td></tr>'';',
+'    end loop;',
+'    if v_n = 0 then',
+'        v_html := v_html || ''<tr><td colspan="10">No hay comprobantes de retenci&oacute;n en el per&iacute;odo.</td></tr>'';',
+'    end if;',
+'    v_html := v_html || ''</tbody></table><div class="spx-res">'';',
+'    for t in (select r.tipo, count(*) c, sum(r.retenido_bs) ret from retenciones r',
+'               where r.id_empresa = v_emp and r.estado = ''EMITIDO''',
+'                 and r.fecha_emision >= v_desde and r.fecha_emision < v_hasta + 1',
+'                 and (v_tipo = ''TODAS'' or r.tipo = v_tipo)',
+'               group by r.tipo order by r.tipo) loop',
+'        v_html := v_html || ''<div><small>Retenido '' || t.tipo || '' ('' || t.c || '' emitidos)</small><b>'' || n(t.ret) || '' Bs</b></div>'';',
+'    end loop;',
+'    return v_html || ''</div><p class="spx-ayuda">El archivo TXT de las retenciones de IVA para el SENIAT ''',
+'        || ''se descarga en Impuestos &rsaquo; Libro de compras y ventas.</p>'';',
+'end;'))
+,p_lazy_loading=>false
+,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
+,p_function_body_language=>'PLSQL'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002566)
+,p_plug_name=>'Comprobante anual de ISLR (ARC)'
+,p_static_id=>'retenciones-arc'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>30
+,p_plug_item_display_point=>'ABOVE'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002567)
+,p_name=>'P57_ARC_PROVEEDOR'
+,p_item_sequence=>10
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002566)
+,p_prompt=>'Proveedor'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_lov=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'select p.razon_social || '' - '' || fn_formato_rif(p.rif) d, p.id_proveedor r',
+'  from proveedores p',
+' where p.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA)',
+'   and exists (select 1 from retenciones r where r.id_proveedor = p.id_proveedor',
+'                and r.tipo = ''ISLR'' and r.estado = ''EMITIDO'')',
+' order by 1'))
+,p_lov_display_null=>'YES'
+,p_lov_null_text=>'-- Elige el proveedor --'
+,p_cHeight=>1
+,p_colspan=>6
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002568)
+,p_name=>'P57_ARC_ANIO'
+,p_item_sequence=>20
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002566)
+,p_prompt=>unistr('A\00F1o')
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_lov=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'select to_char(a) d, to_char(a) r from (',
+'  select distinct extract(year from r.fecha_emision) a from retenciones r',
+'   where r.id_empresa = fn_clean_num(:F_EMPRESA_ACTIVA) and r.tipo = ''ISLR'')',
+' order by 1 desc'))
+,p_lov_display_null=>'NO'
+,p_cHeight=>1
+,p_colspan=>3
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(43000000000002569)
+,p_button_sequence=>30
+,p_button_plug_id=>wwv_flow_imp.id(43000000000002566)
+,p_button_name=>'BTN_VER_ARC'
+,p_static_id=>'btn-ver-arc'
+,p_button_action=>'SUBMIT'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'Y'
+,p_button_image_alt=>'Ver ARC'
+,p_icon_css_classes=>'fa-file-text-o'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_branch(
+ p_id=>wwv_flow_imp.id(43000000000002570)
+,p_branch_name=>'Abre el ARC'
+,p_branch_action=>'f?p=&APP_ID.:58:&SESSION.::&DEBUG.:::'
+,p_branch_point=>'AFTER_PROCESSING'
+,p_branch_type=>'REDIRECT_URL'
+,p_branch_when_button_id=>wwv_flow_imp.id(43000000000002569)
+,p_branch_sequence=>10
+);
+end;
+/
+prompt --application/pages/page_00058
+begin
+wwv_flow_imp_page.create_page(
+ p_id=>58
+,p_name=>'ARC del proveedor'
+,p_alias=>'ARC'
+,p_step_title=>'Comprobante anual de ISLR (ARC)'
+,p_warn_on_unsaved_changes=>'N'
+,p_autocomplete_on_off=>'OFF'
+,p_step_template=>4073832297226169690
+,p_page_template_options=>'#DEFAULT#'
+,p_protection_level=>'C'
+,p_page_component_map=>'16'
+);
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(43000000000002571)
+,p_process_sequence=>1
+,p_process_point=>'BEFORE_HEADER'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Valida rol ARC'
+,p_static_id=>'valida-rol-arc'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,ALMACEN,CONSULTA,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta pagina.'');',
+'    end if;',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002572)
+,p_plug_name=>'Botones'
+,p_static_id=>'arc-botones'
+,p_region_template_options=>'#DEFAULT#'
+,p_plug_template=>4502917002193490937
+,p_region_css_classes=>'u-no-print'
+,p_plug_display_sequence=>5
+,p_plug_item_display_point=>'ABOVE'
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(43000000000002573)
+,p_button_sequence=>10
+,p_button_plug_id=>wwv_flow_imp.id(43000000000002572)
+,p_button_name=>'BTN_IMPRIMIR_ARC'
+,p_static_id=>'btn-imprimir-arc'
+,p_button_action=>'REDIRECT_URL'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'Y'
+,p_button_image_alt=>'Imprimir'
+,p_icon_css_classes=>'fa-print'
+,p_button_redirect_url=>'javascript:window.print();'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(43000000000002574)
+,p_button_sequence=>20
+,p_button_plug_id=>wwv_flow_imp.id(43000000000002572)
+,p_button_name=>'BTN_VOLVER_RETENCIONES'
+,p_static_id=>'btn-volver-ret-arc'
+,p_button_action=>'REDIRECT_URL'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'N'
+,p_button_image_alt=>'Volver a Retenciones'
+,p_icon_css_classes=>'fa-arrow-left'
+,p_button_redirect_url=>'f?p=&APP_ID.:57:&APP_SESSION.::&DEBUG.:::'
+,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002575)
+,p_plug_name=>'ARC'
+,p_static_id=>'arc-documento'
+,p_region_template_options=>'#DEFAULT#'
+,p_plug_template=>4502917002193490937
+,p_plug_display_sequence=>10
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_emp  number := fn_clean_num(:F_EMPRESA_ACTIVA);',
+'    v_prov number := nullif(fn_clean_num(:P57_ARC_PROVEEDOR), 0);',
+'    v_anio number := nullif(fn_clean_num(:P57_ARC_ANIO), 0);',
+'    v_html clob;',
+'begin',
+'    if nvl(v_emp, 0) = 0 then',
+'        return ''<p>Elige la empresa en la barra de arriba.</p>'';',
+'    end if;',
+'    if v_prov is null or v_anio is null then',
+'        return ''<p>Elige el proveedor y el a&ntilde;o en Impuestos &rsaquo; Comprobantes de retenci&oacute;n.</p>'';',
+'    end if;',
+'    v_html := fn_imprimir_arc(v_emp, v_prov, v_anio);',
+'    return nvl(v_html, ''<p>Ese proveedor no tiene retenciones de ISLR emitidas en '' || v_anio || ''.</p>'');',
+'end;'))
+,p_lazy_loading=>false
+,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
+,p_function_body_language=>'PLSQL'
 );
 end;
 /
