@@ -9,6 +9,7 @@ los borra todos, junto con el cobro, y devuelve el contador de folios COBRO al m
   W6 la retencion de IVA viene sola desde la factura (Todo, proporcional y correccion a mano)\n  W7 con una sola forma de cobro, su monto se propone solo (abono - retenciones)
   W8 tras un cobro parcial, Todo trae el saldo con la retencion que falta
   W9 los numeros se leen como se escriben (2.5 es 2,5 y no 25)
+  W10 al salir de un campo de monto, queda en el formato del pais (2.5 -> 2,50)
   W1 al elegir el cliente se listan sus dos facturas por cobrar
   W2 el resumen en vivo: F1 todo (1.160) + F2 300 con 10 Bs de ISLR; formas 1.200 + 300 Bs -> sobran 50
   W3 si falta dinero, el cobro se rechaza diciendo cuanto falta y lo escrito se conserva
@@ -259,6 +260,20 @@ try:
     ok("W9 los numeros se leen como se escriben: 2.5 = 2,5 (no 25) y 1.004,00 = 1.004",
        lect == "[2.5,2.5,2.5,1004,1004,1004,1234567.89,0.5,3600.5]" and recibido == esperado and tasa_usd > 0,
        (lect, recibido, esperado, tasa_usd))
+    # W10 (2026-12-01): al salir de un campo de monto, se reescribe en el formato del pais (coma decimal).
+    fmt = nav.js('''(function(){
+        function sale(el, v){ el.value = v; el.dispatchEvent(new Event("input", {bubbles: true}));
+                              el.dispatchEvent(new Event("change", {bubbles: true})); return el.value; }
+        var tr = document.querySelector("#spx-formas tr.spx-forma");
+        var fila = %s;
+        return JSON.stringify([sale(tr.querySelector(".spx-fmonto"), "2.5"),
+                               sale(tr.querySelector(".spx-ftasa"), "930.0032"),
+                               sale(fila.querySelector(".spx-abono"), "1234.5"),
+                               sale(fila.querySelector(".spx-rislr"), "103"),
+                               sale(tr.querySelector(".spx-fmonto"), "1.004,5")]);
+    })()''' % SEL)
+    ok("W10 al salir del campo el monto queda en formato del pais: 2.5 -> 2,50; tasa 930,0032; 1234.5 -> 1.234,50",
+       fmt == '["2,50","930,0032","1.234,50","103,00","1.004,50"]', fmt)
 finally:
     if nav:
         nav.cerrar()
