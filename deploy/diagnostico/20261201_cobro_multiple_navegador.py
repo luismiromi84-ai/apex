@@ -8,6 +8,7 @@ los borra todos, junto con el cobro, y devuelve el contador de folios COBRO al m
   W0 el registro va en una sola pantalla (facturas, formas de cobro y resumen con Guardar)
   W6 la retencion de IVA viene sola desde la factura (Todo, proporcional y correccion a mano)\n  W7 con una sola forma de cobro, su monto se propone solo (abono - retenciones)
   W8 tras un cobro parcial, Todo trae el saldo con la retencion que falta
+  W9 los numeros se leen como se escriben (2.5 es 2,5 y no 25)
   W1 al elegir el cliente se listan sus dos facturas por cobrar
   W2 el resumen en vivo: F1 todo (1.160) + F2 300 con 10 Bs de ISLR; formas 1.200 + 300 Bs -> sobran 50
   W3 si falta dinero, el cobro se rechaza diciendo cuanto falta y lo escrito se conserva
@@ -245,6 +246,19 @@ try:
     ok("W8 tras un cobro parcial, Todo trae el saldo (348,00) con la retencion que falta (36,00) y sin repetir el comprobante",
        float(ret_f) == 36 and float(saldo_f) == 348 and ab8 == "348,00" and ri8 == "36,00" and ci8 == "",
        (ret_f, saldo_f, ab8, ri8, ci8))
+    # W9 (2026-12-01): los numeros se leen como se escriben. Con coma decimal, «2.5» se leia como 25 y
+    # 2,5 USD a 930,0032 salian como 23.250,08 Bs en vez de 2.325,01.
+    lect = nav.js('JSON.stringify(["2.5", "2,5", "2.50", "1.004,00", "1.004", "1004", "1.234.567,89", "0,5", "3.600,5"]'
+                  '.map(function(x){return spxNum(x);}))')
+    nav.js('(function(){var tr=document.querySelector("#spx-formas tr.spx-forma");'
+           ' tr.querySelector(".spx-fmon").value="USD"; spxMoneda(tr.querySelector(".spx-fmon"));'
+           ' var m=tr.querySelector(".spx-fmonto"); m.value="2.5"; m.dispatchEvent(new Event("input", {bubbles: true}));})()')
+    recibido = nav.js('document.getElementById("spx-r-fo").textContent')
+    tasa_usd = nav.js('spxTasa("USD")')
+    esperado = nav.js('spxFmt(Math.round(2.5 * spxTasa("USD") * 100) / 100)')
+    ok("W9 los numeros se leen como se escriben: 2.5 = 2,5 (no 25) y 1.004,00 = 1.004",
+       lect == "[2.5,2.5,2.5,1004,1004,1004,1234567.89,0.5,3600.5]" and recibido == esperado and tasa_usd > 0,
+       (lect, recibido, esperado, tasa_usd))
 finally:
     if nav:
         nav.cerrar()

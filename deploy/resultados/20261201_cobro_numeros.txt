@@ -1,0 +1,2 @@
+2026-12-01 cobro (59): 2.5 se leia como 25
+import 127 OK; post 4/4; cobro_multiple_navegador W0-W9 FALLAS=0
