@@ -33365,6 +33365,40 @@ wwv_flow_imp_page.create_page_item(
 ,p_help_text=>'Separa las ventas del libro en las columnas Contribuyente y No contribuyente, como pide el SENIAT.'
 );
 wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002638)
+,p_name=>'P21_RETIENE_ISLR'
+,p_item_sequence=>109
+,p_item_plug_id=>wwv_flow_imp.id(43000000000000520)
+,p_prompt=>'Retiene ISLR'
+,p_item_default=>'N'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_colspan=>12
+,p_begin_on_new_line=>'Y'
+,p_lov=>unistr('STATIC2:S\00ED;S,No;N')
+,p_lov_display_null=>'NO'
+,p_cSize=>15
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_help_text=>'Si el cliente le retiene ISLR a la empresa al pagar, el cobro propone la retencion con el concepto elegido.'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002639)
+,p_name=>'P21_ID_CONCEPTO_ISLR'
+,p_item_sequence=>110
+,p_item_plug_id=>wwv_flow_imp.id(43000000000000520)
+,p_prompt=>'Concepto de ISLR'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_colspan=>12
+,p_begin_on_new_line=>'Y'
+,p_lov=>'select codigo || '' - '' || substr(actividad, 1, 60) as d, id_concepto as r from islr_conceptos where nvl(activo, ''S'') <> ''N'' order by codigo'
+,p_lov_display_null=>'YES'
+,p_lov_null_text=>'-'
+,p_cSize=>15
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_help_text=>'El concepto (y su tarifa) con que este cliente retiene el ISLR.'
+);
+wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(43000000000000654)
 ,p_name=>'P21_PORCENTAJE_RETENCION'
 ,p_data_type=>'NUMBER'
@@ -33471,6 +33505,8 @@ wwv_flow_imp_page.create_page_process(
 '    apex_util.set_session_state(''P21_PORCENTAJE_RETENCION'', nvl(v_row.porcentaje_retencion, 0));',
 '    apex_util.set_session_state(''P21_ES_SPE'', nvl(v_row.es_spe, ''N''));',
 '    apex_util.set_session_state(''P21_CONTRIBUYENTE_IVA'', nvl(v_row.contribuyente_iva, ''S''));',
+'    apex_util.set_session_state(''P21_RETIENE_ISLR'', nvl(v_row.retiene_islr, ''N''));',
+'    apex_util.set_session_state(''P21_ID_CONCEPTO_ISLR'', to_char(v_row.id_concepto_islr));',
 'end;'))
 ,p_process_clob_language=>'PLSQL'
 ,p_internal_uid=>43000000000000534
@@ -33495,6 +33531,8 @@ wwv_flow_imp_page.create_page_process(
 '    v_agente  varchar2(1) := case when nvl(:P21_ES_AGENTE_RETENCION, ''N'') = ''S'' then ''S'' else ''N'' end;',
 '    v_spe     varchar2(1) := case when nvl(:P21_ES_SPE, ''N'') = ''S'' then ''S'' else ''N'' end;',
 '    v_contrib varchar2(1) := case when nvl(:P21_CONTRIBUYENTE_IVA, ''S'') = ''N'' then ''N'' else ''S'' end;',
+'    v_islr    varchar2(1) := case when nvl(:P21_RETIENE_ISLR, ''N'') = ''S'' then ''S'' else ''N'' end;',
+'    v_concep  number := case when nvl(:P21_RETIENE_ISLR, ''N'') = ''S'' then nullif(fn_clean_num(:P21_ID_CONCEPTO_ISLR), 0) end;',
 '    v_pct_ret number := case when trim(nvl(:P21_PORCENTAJE_RETENCION, '''')) is null then 75',
 '                             else fn_clean_num(:P21_PORCENTAJE_RETENCION) end;',
 'begin',
@@ -33534,13 +33572,17 @@ unistr('    -- para calcular el IVA retenido en bol\00EDvares.'),
 '    if v_pct_ret is null or v_pct_ret < 0 or v_pct_ret > 100 then',
 unistr('        raise_application_error(-20023, ''El porcentaje de retenci\00F3n debe estar entre 0 y 100.'');'),
 '    end if;',
+'    if v_islr = ''S'' and v_concep is null then',
+'        raise_application_error(-20024, ''Elige el concepto de ISLR con que este cliente retiene.'');',
+'    end if;',
 '    if v_id is null then',
 '        insert into clientes (id_empresa, rif, razon_social, tipo_persona, cod_pais,',
 '                              email, telefono, direccion, estado,',
-'                              es_agente_retencion, porcentaje_retencion, es_spe, contribuyente_iva)',
+'                              es_agente_retencion, porcentaje_retencion, es_spe, contribuyente_iva,',
+'                              retiene_islr, id_concepto_islr)',
 '        values (v_emp, v_rif, :P21_RAZON_SOCIAL, v_tipo, v_pais,',
 '                :P21_EMAIL, :P21_TELEFONO, :P21_DIRECCION, nvl(:P21_ESTADO, ''ACTIVO''),',
-'                v_agente, v_pct_ret, v_spe, v_contrib);',
+'                v_agente, v_pct_ret, v_spe, v_contrib, v_islr, v_concep);',
 '    else',
 '        update clientes',
 '           set id_empresa    = v_emp,',
@@ -33555,7 +33597,9 @@ unistr('        raise_application_error(-20023, ''El porcentaje de retenci\00F3n
 '               es_agente_retencion  = v_agente,',
 '               porcentaje_retencion = v_pct_ret,',
 '               es_spe               = v_spe,',
-'               contribuyente_iva    = v_contrib',
+'               contribuyente_iva    = v_contrib,',
+'               retiene_islr         = v_islr,',
+'               id_concepto_islr     = v_concep',
 '         where id_cliente = v_id;',
 '    end if;',
 'end;'))
@@ -51380,15 +51424,42 @@ wwv_flow_imp_page.create_page(
 '// Retencion de IVA automatica (2026-12-01): la pendiente de la factura, en proporcion a lo que se abona.',
 '// Si el usuario la corrige a mano (data-manual) ya no se toca.',
 'function spxAuto(tr) {',
-'    var rp = parseFloat(tr.getAttribute(''data-rpend'')) || 0;',
-'    var ri = tr.querySelector(''.spx-riva'');',
-'    if (rp <= 0 || ri.getAttribute(''data-manual'') === ''1'') { return; }',
 '    var sal = parseFloat(tr.getAttribute(''data-saldo'')) || 0;',
 '    var ab = spxN(tr.querySelector(''.spx-abono'').value);',
 '    var fr = sal > 0 ? Math.min(ab / sal, 1) : 0;',
-'    ri.value = fr > 0 ? spxFmt(spxR2(rp * fr)) : '''';',
-'    var c = tr.querySelector(''.spx-civa'');',
-'    if (c && !c.value && fr > 0) { c.value = tr.getAttribute(''data-comp'') || ''''; }',
+'    // IVA: lo que falta por retener de la factura, en proporcion a lo abonado',
+'    var rp = parseFloat(tr.getAttribute(''data-rpend'')) || 0;',
+'    var ri = tr.querySelector(''.spx-riva'');',
+'    if (rp > 0 && ri.getAttribute(''data-manual'') !== ''1'') {',
+'        ri.value = fr > 0 ? spxFmt(spxR2(rp * fr)) : '''';',
+'        var c = tr.querySelector(''.spx-civa'');',
+'        if (c && !c.value && fr > 0) { c.value = tr.getAttribute(''data-comp'') || ''''; }',
+'    }',
+'    // ISLR (2026-12-03): si el cliente retiene ISLR, lo que falta por retener y su concepto',
+'    var ip = parseFloat(tr.getAttribute(''data-ipend'')) || 0;',
+'    var rs = tr.querySelector(''.spx-rislr'');',
+'    if (ip > 0 && rs.getAttribute(''data-manual'') !== ''1'') {',
+'        rs.value = fr > 0 ? spxFmt(spxR2(ip * fr)) : '''';',
+'        var cs = tr.querySelector(''.spx-concepto'');',
+'        if (cs && !cs.value && fr > 0) { cs.value = tr.getAttribute(''data-icon'') || ''''; }',
+'    }',
+'}',
+'// Otro concepto de ISLR en la fila (2026-12-03): un cliente puede retener varios conceptos; el de la ficha es',
+'// solo el sugerido. Se recalcula con la tarifa, el % de base y el sustraendo del concepto elegido:',
+'// max(0, base x %base x tarifa - sustraendo) menos lo ya retenido, en proporcion a lo abonado.',
+'function spxConcepto(sel) {',
+'    var tr = sel.closest(''tr''), rs = tr.querySelector(''.spx-rislr'');',
+'    var o = sel.options[sel.selectedIndex];',
+'    rs.removeAttribute(''data-manual'');',
+'    if (!sel.value || !o) { tr.setAttribute(''data-ipend'', ''0''); rs.value = ''''; spxCalc(); return; }',
+'    var base = parseFloat(tr.getAttribute(''data-ibase'')) || 0;',
+'    var tot = Math.max(0, spxR2(base * (parseFloat(o.getAttribute(''data-b'')) || 0) / 100',
+'                              * (parseFloat(o.getAttribute(''data-t'')) || 0) / 100 - (parseFloat(o.getAttribute(''data-s'')) || 0)));',
+'    var ip = Math.max(0, spxR2(tot - (parseFloat(tr.getAttribute(''data-iret'')) || 0)));',
+'    tr.setAttribute(''data-ipend'', String(ip));',
+'    if (ip <= 0) { rs.value = ''''; spxCalc(); return; }   // el concepto elegido no retiene nada',
+'    spxAuto(tr);',
+'    spxCalc();',
 '}',
 'function spxAbono(inp) { spxAuto(inp.closest(''tr'')); spxCalc(); }',
 'function spxManual(inp) { inp.setAttribute(''data-manual'', ''1''); spxCalc(); }',
@@ -51462,7 +51533,7 @@ wwv_flow_imp_page.create_page(
 '        if (d.monto) { tr.querySelector(''.spx-abono'').value = spxFmt(d.monto); }',
 '        if (d.ret_iva) { tr.querySelector(''.spx-riva'').value = spxFmt(d.ret_iva); tr.querySelector(''.spx-riva'').setAttribute(''data-manual'', ''1''); }',
 '        tr.querySelector(''.spx-civa'').value = d.comp_iva || '''';',
-'        if (d.ret_islr) { tr.querySelector(''.spx-rislr'').value = spxFmt(d.ret_islr); }',
+'        if (d.ret_islr) { tr.querySelector(''.spx-rislr'').value = spxFmt(d.ret_islr); tr.querySelector(''.spx-rislr'').setAttribute(''data-manual'', ''1''); }',
 '        tr.querySelector(''.spx-concepto'').value = d.id_concepto_islr || '''';',
 '        tr.querySelector(''.spx-cislr'').value = d.comp_islr || '''';',
 '    });',
@@ -51662,13 +51733,16 @@ wwv_flow_imp_page.create_page_plug(
 '    if v_cli is null then',
 '        return ''<p class="spx-ayuda">Elige el cliente para ver sus facturas por cobrar.</p>'';',
 '    end if;',
-'    for c in (select id_concepto, codigo, actividad from islr_conceptos where nvl(activo, ''S'') <> ''N'' order by codigo) loop',
-'        v_opc := v_opc || ''<option value="'' || c.id_concepto || ''">'' || sys.htf.escape_sc(c.codigo || '' - ''',
+'    for c in (select id_concepto, codigo, actividad, nvl(tarifa, 0) tarifa, nvl(base_pct, 0) base_pct,',
+'                     round(nvl(sustraendo_ut, 0) * pkg_retenciones.fn_valor_ut, 2) sustraendo_bs',
+'                from islr_conceptos where nvl(activo, ''S'') <> ''N'' order by codigo) loop',
+'        v_opc := v_opc || ''<option value="'' || c.id_concepto || ''" data-t="'' || d(c.tarifa) || ''" data-b="''',
+'                 || d(c.base_pct) || ''" data-s="'' || d(c.sustraendo_bs) || ''">'' || sys.htf.escape_sc(c.codigo || '' - ''',
 '                 || substr(c.actividad, 1, 40)) || ''</option>'';',
 '    end loop;',
 '    v_html := ''<p class="spx-ayuda">Escribe lo que se abona a cada factura en su moneda (las retenciones''',
 '        || '' van incluidas). La retencion de IVA se calcula sola con la de la factura (puedes corregirla): escribe su comprobante. ''',
-'        || ''Si el cliente retuvo ISLR, escribe la retencion en bolivares, su concepto y su comprobante.</p>''',
+'        || ''El ISLR tambien se propone si el cliente retiene ISLR (se marca en su ficha); escribe su comprobante.</p>''',
 '        || ''<table class="spx-cc"><thead><tr><th>Factura</th><th>Fecha</th><th>Moneda</th><th class="num">Saldo</th>''',
 '        || ''<th>Abono</th><th>Ret. IVA (Bs)</th><th>Comprobante IVA</th><th>Ret. ISLR (Bs)</th><th>Concepto ISLR</th>''',
 '        || ''<th>Comprobante ISLR</th></tr></thead><tbody>'';',
@@ -51683,8 +51757,22 @@ wwv_flow_imp_page.create_page_plug(
 '                     -- retencion lleva el suyo',
 '                     case when nvl((select sum(x.retencion_iva_bs) from recibos x',
 '                                     where x.id_factura = f.id_factura and x.estado = ''ACTIVO''), 0) = 0',
-'                          then f.nro_comprobante_retencion end comp',
-'                from facturas f',
+'                          then f.nro_comprobante_retencion end comp,',
+'                     -- ISLR que retiene este cliente (el concepto de su ficha) menos lo ya retenido en cobros',
+'                     case when cl.retiene_islr = ''S'' then',
+'                          greatest(fn_islr_factura_bs(f.id_factura, cl.id_concepto_islr)',
+'                             - nvl((select sum(x.retencion_islr_bs) from recibos x',
+'                                     where x.id_factura = f.id_factura and x.estado = ''ACTIVO''), 0), 0)',
+'                          else 0 end ipend,',
+'                     cl.id_concepto_islr icon,',
+'                     -- base de ISLR de la factura (lineas sin IGTF, en Bs) y ISLR ya retenido en cobros anteriores:',
+'                     -- con ellos la fila recalcula el ISLR si se elige otro concepto',
+'                     (select nvl(sum(d2.subtotal_bs), 0) from facturas_det d2',
+'                        left join impuestos i2 on i2.id_impuesto = d2.id_impuesto',
+'                       where d2.id_factura = f.id_factura and nvl(i2.cod_impuesto, ''X'') <> ''IGTF'') ibase,',
+'                     (select nvl(sum(x.retencion_islr_bs), 0) from recibos x',
+'                       where x.id_factura = f.id_factura and x.estado = ''ACTIVO'') iret',
+'                from facturas f join clientes cl on cl.id_cliente = f.id_cliente',
 '               where f.id_empresa = v_emp and f.id_cliente = v_cli and f.tipo_documento = ''FAC''',
 '                 and f.estado in (''TIMBRADA'', ''PARCIAL'') and fn_saldo_factura(f.id_factura) > 0.01',
 '               order by f.fecha_emision, f.id_factura) loop',
@@ -51692,15 +51780,16 @@ wwv_flow_imp_page.create_page_plug(
 '        v_tasa := case when r.cod_moneda in (''VES'', ''BS'') then 1 else fn_tasa_ves(v_f, r.cod_moneda) end;',
 '        v_html := v_html || ''<tr class="spx-doc" data-id="'' || r.id_factura || ''" data-tasa="'' || d(v_tasa)',
 '            || ''" data-saldo="'' || d(r.saldo) || ''" data-rpend="'' || d(r.rpend) || ''" data-comp="''',
-'            || sys.htf.escape_sc(r.comp) || ''"><td><b>'' || sys.htf.escape_sc(r.folio_factura) || ''</b></td><td>''',
+'            || sys.htf.escape_sc(r.comp) || ''" data-ipend="'' || d(r.ipend) || ''" data-icon="'' || r.icon || ''" data-ibase="'' || d(r.ibase)',
+'            || ''" data-iret="'' || d(r.iret) || ''"><td><b>'' || sys.htf.escape_sc(r.folio_factura) || ''</b></td><td>''',
 '            || to_char(r.fecha_emision, ''DD/MM/YYYY'') || ''</td><td>'' || r.cod_moneda || ''</td><td class="num">''',
 '            || to_char(r.saldo, ''FM999G999G999G990D00'') || ''</td>''',
 '            || ''<td><input class="spx-abono spx-in num" inputmode="decimal" oninput="spxAbono(this)"> ''',
 '            || ''<button type="button" class="spx-btn" onclick="spxTodo(this)">Todo</button></td>''',
 '            || ''<td><input class="spx-riva spx-in num" inputmode="decimal" oninput="spxManual(this)"></td>''',
 '            || ''<td><input class="spx-civa" maxlength="14" placeholder="14 d&iacute;gitos"></td>''',
-'            || ''<td><input class="spx-rislr spx-in num" inputmode="decimal" oninput="spxCalc()"></td>''',
-'            || ''<td><select class="spx-concepto">'' || v_opc || ''</select></td>''',
+'            || ''<td><input class="spx-rislr spx-in num" inputmode="decimal" oninput="spxManual(this)"></td>''',
+'            || ''<td><select class="spx-concepto" onchange="spxConcepto(this)">'' || v_opc || ''</select></td>''',
 '            || ''<td><input class="spx-cislr" maxlength="20"></td></tr>'';',
 '    end loop;',
 '    if v_n = 0 then',

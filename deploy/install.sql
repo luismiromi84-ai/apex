@@ -130,6 +130,7 @@ prompt    prc_auth_registrar va antes porque fn_autenticar_usuario lo llama.
 @@../funciones/fn_periodo_desde.sql
 @@../funciones/fn_periodo_hasta.sql
 @@../funciones/fn_libro_seniat.sql
+@@../funciones/fn_islr_factura_bs.sql
 @@../funciones/fn_libro_excel.sql  
 @@../funciones/fn_rif_seniat.sql
 @@../funciones/fn_txt_retenciones_iva.sql
