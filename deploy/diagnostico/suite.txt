@@ -13,6 +13,7 @@ sql 20261110_multiempresa_verificacion.sql
 sql 20261118_folio_proveedor_verificacion.sql
 sql 20261118_folios_verificacion.sql
 sql 20261203_cliente_islr_verificacion.sql
+sql 20261203_movimientos_fondos_verificacion.sql
 
 fixture 20261104_auth_propia_verificacion.sql
 fixture 20261105_cambio_clave_verificacion.sql
@@ -135,3 +136,4 @@ navegador 20261130_modulos_menu_navegador.py
 navegador 20261130_pestanas_navegador.py
 navegador 20261130_islr_xml_arc_navegador.py
 navegador 20261201_cobro_multiple_navegador.py
+navegador 20261203_movimientos_navegador.py

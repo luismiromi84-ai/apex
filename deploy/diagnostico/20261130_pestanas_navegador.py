@@ -9,6 +9,7 @@
   P4 Conciliacion: al abrir una conciliacion se ve la pestana «Movimientos»
   P5 Alicuotas: «Editar» abre la pestana «Impuesto» con el impuesto cargado
   P6 Tasas: un error al guardar deja la pestana del formulario (para corregir)
+  P7 Asientos (51, 2026-12-04): dos pestanas (lista y asiento), abre en la lista y «Nuevo asiento» abre el asiento
 
     python deploy/diagnostico/20261130_pestanas_navegador.py
 """
@@ -146,6 +147,27 @@ try:
     cur.execute("select count(*), sum(tasa_cambio) from tipo_cambio")
     ok("P6 con error al guardar queda la pestana del formulario y no se guarda nada",
        d["act"] == "Cargar o corregir una tasa" and cur.fetchone() == ANTES, d)
+    # P7 asientos: abre en la lista y «Nuevo asiento» abre la pestana del asiento (sin guardar nada)
+    ir(nav, ses, 51)
+    d = pestanas(nav)
+    ok("P7 Asientos: pestanas «Asientos del periodo» y «Asiento», y abre en la lista",
+       d["tabs"] == ["Asientos del período", "Asiento"] and d["act"] == "Asientos del período", d)
+    if os.environ.get("DEPURA"):
+        print("ANTES", nav.js('JSON.stringify({btn: !!document.getElementById("B43000000000002336"), fecha: apex.item("P51_FECHA").getValue()})'))
+    print("CLIC", nav.js('document.getElementById("B43000000000002336").click()'))
+    time.sleep(3)
+    if os.environ.get("DEPURA"):
+        print("DESPUES", nav.js('JSON.stringify({fecha: apex.item("P51_FECHA").getValue(), t0: Math.round(performance.timeOrigin)%100000, ahora: Date.now()%100000})'))
+    nav.esperar('document.readyState === "complete" && !!window.apex', 60)
+    act = ""
+    for _ in range(40):
+        act = pestanas(nav)["act"]
+        if act == "Asiento":
+            break
+        time.sleep(0.5)
+    if os.environ.get("DEPURA"):
+        print("DEPURA", nav.js('JSON.stringify({tab: apex.item("P51_TAB").getValue(), id: apex.item("P51_ID_ASIENTO").getValue(), est: apex.item("P51_ESTADO").getValue(), act: (document.querySelector(".apex-rds li.apex-rds-selected a")||{}).innerText, url: location.href.slice(-60)})'))
+    ok("P7 «Nuevo asiento» abre la pestana del asiento", act == "Asiento", act)
 finally:
     if nav:
         nav.cerrar()

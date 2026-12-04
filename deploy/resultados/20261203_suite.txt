@@ -1,6 +1,6 @@
-Suite de verificaciones 20261203: 4 de 4 en verde, 18 s
+Suite de verificaciones 20261203: 3 de 4 en verde, 20 s
 
-post      OK               12s  20261109_compilar_procesos_pagina.py
+post      OK               14s  20261109_compilar_procesos_pagina.py
 post      OK                0s  20261117_grid_paginas_verificacion.py
-post      OK                4s  20261105_portada_verificacion.py
+post      FALLA             4s  20261105_portada_verificacion.py  -> [FALLA] la app tiene 61 paginas (2026-12-01: +59 cobro de varias facturas) | [FALLA] siguen las 53 guardas de rol | RESULTADO: FALLAS=2 | - la app tiene 61 paginas (2026-12-01: +59 cobro de varias facturas) | - siguen las 53 guardas de rol
 post      OK                2s  20261107_install_limpio_inventario.py

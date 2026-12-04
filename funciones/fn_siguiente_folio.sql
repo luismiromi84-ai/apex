@@ -79,6 +79,7 @@ begin
              when 'SERV'         then 'SERV-' || lpad(to_char(v_num), 5, '0')
              when 'KARDEX'       then 'K-' || lpad(to_char(v_num), 6, '0')
              when 'COBRO'        then 'C-' || lpad(to_char(v_num), 6, '0')
+             when 'MOVIMIENTO'   then 'M-' || lpad(to_char(v_num), 6, '0')
              else to_char(v_num)
            end;
 end fn_siguiente_folio;

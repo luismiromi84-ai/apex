@@ -1024,6 +1024,20 @@ wwv_flow_imp_shared.create_list_item(
 ,p_list_item_current_for_pages=>'46'
 );
 wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(43000000000002665)
+,p_list_item_display_sequence=>15
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002454)
+,p_list_item_link_text=>'Movimientos de caja y banco'
+,p_static_id=>'movimientos-fondos'
+,p_list_item_link_target=>'f?p=&APP_ID.:60:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-exchange'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'60'
+);
+wwv_flow_imp_shared.create_list_item(
  p_id=>wwv_flow_imp.id(4300000000002456)
 ,p_list_item_display_sequence=>20
 ,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002454)
@@ -16299,6 +16313,7 @@ wwv_flow_imp_page.create_page_plug(
 '    t(''Al&iacute;cuotas'', ''fa-percent'', ''IVA, IGTF y exentos'', 56, ''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'');',
 '    grupo(''Impuestos'', ''fa-percent'');',
 '    t(''Cajas y bancos'', ''fa-university'', ''Saldos por cuenta'', 46, ''ADMIN,GERENCIA,CONTABILIDAD,FACTURACION,PRUEBA'');',
+'    t(''Movimientos de caja y banco'', ''fa-exchange'', ''Comisiones, intereses y transferencias'', 60, ''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'');',
 '    t(''Conciliaci&oacute;n bancaria'', ''fa-balance-scale'', ''Cuadre con el banco'', 48, ''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'');',
 '    t(''Tasas de cambio'', ''fa-exchange'', ''Tasas del BCV'', 55, ''ADMIN,GERENCIA,CONTABILIDAD,FACTURACION,CONSULTA,PRUEBA'');',
 '    grupo(''Finanzas'', ''fa-university'');',
@@ -47007,6 +47022,7 @@ wwv_flow_imp_page.create_page_plug(
 '    v_html clob;',
 '    v_ent  number := 0;',
 '    v_sal  number := 0;',
+'    v_otr  number := 0;',
 '    v_ini  number := 0;',
 '    function n(x number) return varchar2 is',
 '    begin',
@@ -47018,7 +47034,7 @@ wwv_flow_imp_page.create_page_plug(
 '    end if;',
 '    v_html := ''<table class="spx-cta"><thead><tr><th>Caja o cuenta</th><th>Tipo</th>''',
 '        || ''<th>Moneda</th><th class="num">Saldo inicial (Bs)</th><th class="num">Cobros</th><th class="num">Entradas (Bs)</th>''',
-'        || ''<th class="num">Pagos</th><th class="num">Salidas (Bs)</th>''',
+'        || ''<th class="num">Pagos</th><th class="num">Salidas (Bs)</th><th class="num">Otros movimientos (Bs)</th>''',
 '        || ''<th class="num">Saldo (Bs)</th><th></th></tr></thead><tbody>'';',
 '    for r in (select c.id_cuenta, c.nombre, c.tipo, c.banco, c.numero_cuenta, c.cod_moneda,',
 '                     c.es_principal, c.estado,',
@@ -47031,13 +47047,17 @@ wwv_flow_imp_page.create_page_plug(
 '                       where x.id_cuenta = c.id_cuenta and x.estado = ''ACTIVO'') ent,',
 '                     (select count(*) from pagos y where y.id_cuenta = c.id_cuenta and y.estado = ''ACTIVO'') n_pag,',
 '                     (select sum(nvl(y.monto_bs, 0) + nvl(y.igtf_bs, 0)) from pagos y',
-'                       where y.id_cuenta = c.id_cuenta and y.estado = ''ACTIVO'') sal',
+'                       where y.id_cuenta = c.id_cuenta and y.estado = ''ACTIVO'') sal,',
+'                     -- 2026-12-03 (V5): comisiones, intereses, transferencias y depositos (entra +, sale -)',
+'                     (select sum(z.signo * z.monto_bs) from movimientos_fondos_lin z',
+'                       where z.id_cuenta = c.id_cuenta and z.estado = ''ACTIVO'') otr',
 '                from cuentas_fondos c',
 '               where c.id_empresa = v_emp',
 '               order by case c.es_principal when ''S'' then 0 else 1 end, c.nombre) loop',
 '        v_ini := v_ini + nvl(r.ini, 0);',
 '        v_ent := v_ent + nvl(r.ent, 0);',
 '        v_sal := v_sal + nvl(r.sal, 0);',
+'        v_otr := v_otr + nvl(r.otr, 0);',
 '        v_html := v_html || ''<tr><td><b>'' || sys.htf.escape_sc(r.nombre) || ''</b>''',
 '            || case when r.es_principal = ''S'' then ''<span class="spx-pill">Principal</span>'' end',
 '            || case when r.estado <> ''ACTIVO'' then ''<span class="spx-pill off">Inactiva</span>'' end',
@@ -47050,18 +47070,21 @@ wwv_flow_imp_page.create_page_plug(
 '            || ''</td><td class="num">'' || n(r.ent)',
 '            || ''</td><td class="num">'' || r.n_pag',
 '            || ''</td><td class="num">'' || n(r.sal)',
-'            || ''</td><td class="num"><b>'' || n(nvl(r.ini, 0) + nvl(r.ent, 0) - nvl(r.sal, 0)) || ''</b>''',
+'            || ''</td><td class="num">'' || n(r.otr)',
+'            || ''</td><td class="num"><b>'' || n(nvl(r.ini, 0) + nvl(r.ent, 0) - nvl(r.sal, 0) + nvl(r.otr, 0)) || ''</b>''',
 '            || ''</td><td><a href="'' || apex_page.get_url(p_page => 46, p_request => ''EDITAR'',',
 '                   p_items => ''P46_ID_CUENTA'', p_values => to_char(r.id_cuenta))',
 '            || ''"><span class="fa fa-pencil"></span> Editar</a></td></tr>'';',
 '    end loop;',
 '    v_html := v_html || ''<tr class="tot"><td colspan="3">Total</td><td class="num">'' || n(v_ini)',
 '        || ''</td><td></td><td class="num">'' || n(v_ent)',
-'        || ''</td><td></td><td class="num">'' || n(v_sal) || ''</td><td class="num">'' || n(v_ini + v_ent - v_sal)',
+'        || ''</td><td></td><td class="num">'' || n(v_sal) || ''</td><td class="num">'' || n(v_otr)',
+'        || ''</td><td class="num">'' || n(v_ini + v_ent - v_sal + v_otr)',
 '        || ''</td><td></td></tr></tbody></table>''',
-'        || ''<p><small>Saldo = saldo inicial + entradas - salidas. Saldo inicial: lo que ten&iacute;a la cuenta ''',
+'        || ''<p><small>Saldo = saldo inicial + entradas - salidas + otros movimientos. Saldo inicial: lo que ten&iacute;a la cuenta ''',
 '        || ''antes de usar Synpex (se carga con Editar). Entradas: neto de los cobros (lo que entra a la caja). ''',
-'        || ''Salidas: pagos a proveedores con su IGTF. Todo en bol&iacute;vares a la tasa de cada movimiento.</small></p>'';',
+'        || ''Salidas: pagos a proveedores con su IGTF. Otros movimientos: comisiones, intereses, transferencias y dep&oacute;sitos ''',
+'        || ''(se registran en Movimientos de caja y banco). Todo en bol&iacute;vares a la tasa de cada movimiento.</small></p>'';',
 '    return v_html;',
 'end;'))
 ,p_lazy_loading=>false
@@ -47838,7 +47861,7 @@ wwv_flow_imp_page.create_page(
 '    document.querySelectorAll(''input.spx-mov'').forEach(function (c) {',
 '        if (!c.checked) { return; }',
 '        var v = parseFloat(c.getAttribute(''data-imp'') || ''0'');',
-'        if (c.getAttribute(''data-t'') === ''R'') { ent += v; } else { sal += v; }',
+'        if (c.getAttribute(''data-e'') === ''1'') { ent += v; } else { sal += v; }',
 '    });',
 '    var sis = Math.round((ini + ent - sal) * 100) / 100;',
 '    document.getElementById(''spx-cc-ent'').textContent = spxFmt(ent);',
@@ -48083,7 +48106,7 @@ wwv_flow_imp_page.create_page_plug(
 '    -- 2026-11-30 (V14): cada entrada es una forma de cobro (un cobro puede traer varias).',
 '    for m in (select ''R'' t, x.id_cobro_forma id, c.fecha_cobro fecha, x.referencia ref,',
 '                     ''Cobro '' || c.numero || '' de '' || cl.razon_social doc, x.monto + nvl(x.igtf_monto, 0) monto,',
-'                     x.cod_moneda mon, x.tipo_cambio tc, x.id_conciliacion conc',
+'                     x.cod_moneda mon, x.tipo_cambio tc, x.id_conciliacion conc, 1 sg',
 '                from cobros_formas x join cobros c on c.id_cobro = x.id_cobro',
 '                join clientes cl on cl.id_cliente = c.id_cliente',
 '               where x.id_cuenta = r.id_cuenta and x.estado = ''ACTIVO''',
@@ -48091,19 +48114,30 @@ wwv_flow_imp_page.create_page_plug(
 '                      or x.id_conciliacion = v_id)',
 '              union all',
 '              select ''P'', y.id_pago, y.fecha_pago, y.referencia, ''Pago a '' || pr.razon_social,',
-'                     y.monto + nvl(y.igtf_monto, 0), y.cod_moneda, y.tipo_cambio, y.id_conciliacion',
+'                     y.monto + nvl(y.igtf_monto, 0), y.cod_moneda, y.tipo_cambio, y.id_conciliacion, -1',
 '                from pagos y join proveedores pr on pr.id_proveedor = y.id_proveedor',
 '               where y.id_cuenta = r.id_cuenta and y.estado = ''ACTIVO''',
 '                 and ((y.fecha_pago between r.desde and r.hasta and y.id_conciliacion is null)',
 '                      or y.id_conciliacion = v_id)',
+'              union all',
+'              -- 2026-12-03 (V5): comisiones, intereses, transferencias y depositos (una linea por cuenta)',
+'              select ''M'', z.id_linea, mf.fecha, mf.referencia,',
+'                     pkg_movimientos.fn_etiqueta(mf.tipo) || '' '' || mf.numero',
+'                       || case when mf.concepto is not null then '' - '' || mf.concepto end,',
+'                     z.monto, z.cod_moneda, z.tipo_cambio, z.id_conciliacion, z.signo',
+'                from movimientos_fondos_lin z join movimientos_fondos mf on mf.id_movimiento = z.id_movimiento',
+'               where z.id_cuenta = r.id_cuenta and z.estado = ''ACTIVO''',
+'                 and ((mf.fecha between r.desde and r.hasta and z.id_conciliacion is null)',
+'                      or z.id_conciliacion = v_id)',
 '               order by 3, 1, 2) loop',
 '        v_imp := pkg_conciliacion.fn_importe(m.monto, m.mon, m.tc, m.fecha, v_mon);',
 '        v_html := v_html || ''<tr><td><input type="checkbox" class="spx-mov" data-t="'' || m.t || ''" data-id="''',
-'            || m.id || ''" data-imp="'' || d(v_imp) || ''"'' || case when m.conc = v_id then '' checked'' end',
+'            || m.id || ''" data-e="'' || case when m.sg = 1 then ''1'' else ''0'' end || ''" data-imp="'' || d(v_imp) || ''"''',
+'            || case when m.conc = v_id then '' checked'' end',
 '            || case when not v_abre then '' disabled'' end || '' onchange="spxCuadre()"></td><td>''',
-'            || case m.t when ''R'' then ''Entrada'' else ''Salida'' end || ''</td><td>'' || to_char(m.fecha, ''DD/MM/YYYY'')',
+'            || case when m.sg = 1 then ''Entrada'' else ''Salida'' end || ''</td><td>'' || to_char(m.fecha, ''DD/MM/YYYY'')',
 '            || ''</td><td>'' || sys.htf.escape_sc(m.doc) || ''</td><td>'' || sys.htf.escape_sc(m.ref)',
-'            || ''</td><td class="num">'' || case m.t when ''P'' then ''-'' end || n(v_imp) || ''</td></tr>'';',
+'            || ''</td><td class="num">'' || case when m.sg = -1 then ''-'' end || n(v_imp) || ''</td></tr>'';',
 '    end loop;',
 '    v_html := v_html || ''</tbody></table>'';',
 '    v_html := v_html || ''<div id="spx-cc-res" class="spx-cc-res" data-ini="'' || d(r.saldo_inicial) || ''">''',
@@ -48882,6 +48916,30 @@ wwv_flow_imp_page.create_page(
 'window.spxEnviaAsiento = spxEnviaAsiento; window.spxLinea = spxLinea; window.spxQuita = spxQuita;',
 'window.spxTotales = spxTotales; window.spxNombre = spxNombre;',
 'apex.jQuery(function () { if (document.getElementById(''spx-lin-body'')) { spxTotales(); } });'))
+,p_javascript_code_onload=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'apex.jQuery(function ($) {',
+'    // Pestanas (2026-12-04): la lista de asientos y el asiento. Abre el asiento si hay uno cargado (Abrir,',
+'    // Guardar, Confirmar, Reversar), si se pulso Nuevo asiento (P51_TAB, por URL) o si hubo un error al guardar.',
+'    // Se vigila 12 s: el aviso de error se dibuja tarde y el selector puede devolver la pestana a la primera',
+'    // si aun se estaba iniciando; se da por buena cuando se mantiene elegida 3 revisiones seguidas.',
+'    var spxN = 0, spxFirme = 0;',
+'    (function spxSel() {',
+'        var hayError = !!document.querySelector(''.a-Notification--error, .t-Alert--warning, .t-Alert--danger, #t_Alert_Notification'');',
+'        var hayAsiento = !!apex.item(''P51_ID_ASIENTO'').getValue();',
+'        var spxTab = apex.item(''P51_TAB'').getValue() || ((hayAsiento || hayError) ? ''43000000000002338'' : null);',
+'        if (spxTab) {',
+'            var r = document.getElementById(''R'' + spxTab);',
+'            if (r && r.className.indexOf(''apex-rds-element-selected'') >= 0) {',
+'                if (++spxFirme >= 3) { return; }',
+'            } else {',
+'                spxFirme = 0;',
+'                var a = document.querySelector(''#R'' + spxTab + ''_tab a'');',
+'                if (a) { a.click(); }',
+'            }',
+'        }',
+'        if (spxN++ < 60) { window.setTimeout(spxSel, 200); }',
+'    })();',
+'});'))
 ,p_inline_css=>wwv_flow_string.join(wwv_flow_t_varchar2(
 '.t-Region-header { background: linear-gradient(135deg, #0076ce 0%, #005291 100%) !important;',
 '  border: none !important; padding: 0 14px !important; --ut-region-header-padding-y: 0.625rem !important; }',
@@ -48960,20 +49018,21 @@ wwv_flow_imp_page.create_page_process(
 'end;'))
 ,p_process_clob_language=>'PLSQL'
 );
-wwv_flow_imp_page.create_page_plug(
- p_id=>wwv_flow_imp.id(43000000000002334)
-,p_plug_name=>'Filtro'
-,p_static_id=>'asi-filtro'
-,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
-,p_plug_template=>4073835273271169698
-,p_plug_display_sequence=>10
-,p_plug_item_display_point=>'ABOVE'
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002667)
+,p_name=>'P51_TAB'
+,p_item_sequence=>2
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002331)
+,p_is_persistent=>'N'
+,p_display_as=>'NATIVE_HIDDEN'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'value_protected', 'N')).to_clob
 );
 wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(43000000000002332)
 ,p_name=>'P51_DESDE'
 ,p_item_sequence=>10
-,p_item_plug_id=>wwv_flow_imp.id(43000000000002334)
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002331)
 ,p_prompt=>'Desde'
 ,p_display_as=>'NATIVE_DATE_PICKER_APEX'
 ,p_item_default_type=>'SQL_QUERY'
@@ -48997,7 +49056,7 @@ wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(43000000000002333)
 ,p_name=>'P51_HASTA'
 ,p_item_sequence=>20
-,p_item_plug_id=>wwv_flow_imp.id(43000000000002334)
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002331)
 ,p_prompt=>'Hasta'
 ,p_display_as=>'NATIVE_DATE_PICKER_APEX'
 ,p_item_default_type=>'SQL_QUERY'
@@ -49020,7 +49079,7 @@ wwv_flow_imp_page.create_page_item(
 wwv_flow_imp_page.create_page_button(
  p_id=>wwv_flow_imp.id(43000000000002335)
 ,p_button_sequence=>30
-,p_button_plug_id=>wwv_flow_imp.id(43000000000002334)
+,p_button_plug_id=>wwv_flow_imp.id(43000000000002331)
 ,p_button_name=>'BTN_FILTRAR'
 ,p_static_id=>'btn-filtrar-asientos'
 ,p_button_action=>'SUBMIT'
@@ -49034,10 +49093,11 @@ wwv_flow_imp_page.create_page_button(
 wwv_flow_imp_page.create_page_button(
  p_id=>wwv_flow_imp.id(43000000000002336)
 ,p_button_sequence=>40
-,p_button_plug_id=>wwv_flow_imp.id(43000000000002334)
+,p_button_plug_id=>wwv_flow_imp.id(43000000000002331)
 ,p_button_name=>'BTN_NUEVO'
 ,p_static_id=>'btn-nuevo-asiento'
-,p_button_action=>'SUBMIT'
+,p_button_action=>'REDIRECT_URL'
+,p_button_redirect_url=>'f?p=&APP_ID.:51:&APP_SESSION.::&DEBUG.:51:P51_TAB:43000000000002338'
 ,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
 ,p_button_template_id=>2084305881903810008
 ,p_button_is_hot=>'Y'
@@ -49047,6 +49107,18 @@ wwv_flow_imp_page.create_page_button(
 ,p_button_condition2=>'PLSQL'
 ,p_button_condition_type=>'EXPRESSION'
 ,p_grid_new_row=>'N'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002666)
+,p_plug_name=>'Asientos'
+,p_static_id=>'asi-pestanas'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>5
+,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'include_show_all', 'N',
+  'rds_mode', 'STANDARD',
+  'remember_selection', 'NO')).to_clob
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002331)
@@ -49091,6 +49163,7 @@ wwv_flow_imp_page.create_page_plug(
 ,p_lazy_loading=>false
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002338)
@@ -49100,6 +49173,7 @@ wwv_flow_imp_page.create_page_plug(
 ,p_plug_template=>4073835273271169698
 ,p_plug_display_sequence=>30
 ,p_plug_item_display_point=>'ABOVE'
+,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(43000000000002339)
@@ -49182,11 +49256,13 @@ wwv_flow_imp_page.create_page_item(
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002337)
+,p_parent_plug_id=>wwv_flow_imp.id(43000000000002338)
+,p_plug_display_point=>'SUB_REGIONS'
 ,p_plug_name=>unistr('L\00EDneas')
 ,p_static_id=>'asi-lineas'
 ,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
 ,p_plug_template=>4073835273271169698
-,p_plug_display_sequence=>40
+,p_plug_display_sequence=>10
 ,p_plug_item_display_point=>'ABOVE'
 ,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
 'declare',
@@ -49355,22 +49431,6 @@ wwv_flow_imp_page.create_page_button(
 ,p_button_condition2=>'PLSQL'
 ,p_button_condition_type=>'EXPRESSION'
 ,p_grid_new_row=>'N'
-);
-wwv_flow_imp_page.create_page_process(
- p_id=>wwv_flow_imp.id(43000000000002350)
-,p_process_sequence=>10
-,p_process_point=>'AFTER_SUBMIT'
-,p_process_type=>'NATIVE_PLSQL'
-,p_process_name=>'Nuevo asiento'
-,p_static_id=>'nuevo-asiento'
-,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
-'begin',
-'    apex_util.set_session_state(''P51_ID_ASIENTO'', null);',
-'    apex_util.set_session_state(''P51_CONCEPTO'', null);',
-'    apex_util.set_session_state(''P51_FECHA'', to_char(sysdate, ''DD/MM/YYYY''));',
-'end;'))
-,p_process_clob_language=>'PLSQL'
-,p_process_when_button_id=>wwv_flow_imp.id(43000000000002336)
 );
 wwv_flow_imp_page.create_page_process(
  p_id=>wwv_flow_imp.id(43000000000002351)
@@ -51974,6 +52034,562 @@ wwv_flow_imp_page.create_page_branch(
 ,p_branch_condition_type=>'REQUEST_EQUALS_CONDITION'
 ,p_branch_condition=>'GUARDAR'
 ,p_branch_sequence=>10
+);
+end;
+/
+prompt --application/pages/page_00060
+begin
+wwv_flow_imp_page.create_page(
+ p_id=>60
+,p_name=>'Movimientos de caja y banco'
+,p_alias=>'MOVIMIENTOS-FONDOS'
+,p_step_title=>'Movimientos de caja y banco'
+,p_javascript_code_onload=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'apex.jQuery(function ($) {',
+'    // Pestanas: se abre la que toca (la del formulario si hubo un error al guardar, la lista si se guardo).',
+'    // Se revisa cada 200 ms: el selector y el aviso de error se dibujan despues de este codigo.',
+'    var spxN = 0, spxFirme = 0;',
+'    (function spxSel() {',
+'        var hayError = !!document.querySelector(''.a-Notification--error, .t-Alert--warning, .t-Alert--danger, #t_Alert_Notification'');',
+'        // un error al guardar manda: abre el formulario aunque la pestana anterior haya sido la lista',
+'        var spxTab = hayError ? ''43000000000002647'' : (apex.item(''P60_TAB'').getValue() || null);',
+'        if (spxTab) {',
+'            var r = document.getElementById(''R'' + spxTab);',
+'            if (r && r.className.indexOf(''apex-rds-element-selected'') >= 0) {',
+'                // el selector puede devolverla a Mostrar todo si aun se estaba iniciando: se da por buena',
+'                // cuando se mantiene elegida 3 revisiones seguidas',
+'                if (++spxFirme >= 3) { return; }',
+'            } else {',
+'                spxFirme = 0;',
+'                var a = document.querySelector(''#R'' + spxTab + ''_tab a'');',
+'                if (a) { a.click(); }',
+'            }',
+'        }',
+'        // el aviso de error de esta pagina se dibuja mas tarde que en otras: se vigila 12 segundos',
+'        if (spxN++ < 60) { window.setTimeout(spxSel, 200); }',
+'    })();',
+'    // Numeros como en el cobro: 2.5 es 2,5; al salir del campo se escribe en el formato del pais.',
+'    function num(x) {',
+'        var s = String(x === null || x === undefined ? '''' : x).replace(/\s/g, '''');',
+'        if (s === '''') { return null; }',
+'        var d = (apex.locale && apex.locale.getDecimalSeparator) ? apex.locale.getDecimalSeparator() : ''.'';',
+'        var g = (d === '','') ? ''.'' : '','';',
+'        if (new RegExp(''^-?[0-9]+['' + g + ''][0-9]{1,2}$'').test(s) || new RegExp(''^-?[0-9]+['' + g + ''][0-9]{4,}$'').test(s)) {',
+'            return parseFloat(s.replace(g, ''.''));',
+'        }',
+'        var v = parseFloat(s.split(g).join('''').replace(d, ''.''));',
+'        return isNaN(v) ? null : v;',
+'    }',
+'    function fmt(n) { try { return apex.locale.formatNumber(n, ''FM999G999G999G990D00''); } catch (e) { return n.toFixed(2); } }',
+'    $(''#P60_MONTO, #P60_MONTO_DEST'').on(''change'', function () {',
+'        var n = num(this.value);',
+'        if (n !== null) { this.value = fmt(n); }',
+'    });',
+'    // La moneda de una cuenta se lee de su rotulo: «Nombre (USD)».',
+'    function moneda(id) {',
+'        var o = $(''#'' + id + '' option:selected'').text();',
+'        var m = /\(([A-Z]{3})\)\s*$/.exec(o);',
+'        return m ? m[1] : '''';',
+'    }',
+'    // El formulario cambia con el tipo: destino solo en transferencia y deposito; monto de destino solo si',
+'    // las dos cuentas son de monedas distintas.',
+'    function ajusta() {',
+'        var tipo = apex.item(''P60_TIPO'').getValue();',
+'        var tr = (tipo === ''TRANSFERENCIA'' || tipo === ''DEPOSITO'');',
+'        var mo = moneda(''P60_CUENTA''), md = tr ? moneda(''P60_CUENTA_DEST'') : '''';',
+'        $(''#P60_CUENTA_DEST_CONTAINER'').closest(''.col'').toggle(tr);',
+'        $(''#P60_MONTO_DEST_CONTAINER'').closest(''.col'').toggle(!!(tr && mo && md && mo !== md));',
+'        $(''#P60_CUENTA_LABEL'').text(tr ? ''Cuenta de origen'' : (tipo === ''INTERES_GANADO'' ? ''Cuenta que recibe'' : ''Caja o cuenta''));',
+'        $(''#P60_MONTO_LABEL'').text(''Monto'' + (mo ? '' ('' + mo + '')'' : ''''));',
+'        $(''#P60_MONTO_DEST_LABEL'').text(''Monto que entra'' + (md ? '' ('' + md + '')'' : ''''));',
+'    }',
+'    $(''#P60_TIPO, #P60_CUENTA, #P60_CUENTA_DEST'').on(''change'', ajusta);',
+'    ajusta();',
+'});'))
+,p_warn_on_unsaved_changes=>'N'
+,p_autocomplete_on_off=>'OFF'
+,p_inline_css=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'.t-Region-header { background: linear-gradient(135deg, #0076ce 0%, #005291 100%) !important;',
+'  border: none !important; padding: 0 14px !important; --ut-region-header-padding-y: 0.625rem !important; }',
+'.t-Region-header .t-Region-title, .t-Region-header .t-Region-title * { color: #ffffff !important;',
+'  font-weight: 600 !important; font-size: 0.95rem !important; }',
+'.spx-cc { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 10px; }',
+'.spx-cc th { text-align: left; padding: 7px 8px; border-bottom: 2px solid #d6e2ea; color: #0b4f7c; }',
+'.spx-cc td { padding: 5px 8px; border-bottom: 1px solid #eef2f5; vertical-align: middle; }',
+'.spx-cc .num, .spx-cc th.num { text-align: right; white-space: nowrap; }',
+'.spx-cc tr.spx-grp td { background: #f3f7fa; font-weight: 600; }',
+'.spx-cc tr.spx-tot td { border-top: 2px solid #94a3b8; font-weight: 600; }',
+'.spx-cc tr.spx-clic { cursor: pointer; } .spx-cc tr.spx-clic:hover td { background: #eaf3fb; }',
+'.spx-cc input { width: 100%; padding: 3px 6px; border: 1px solid #c9d6df; border-radius: 6px; font-size: 0.85rem; }',
+'.spx-cc input.num { text-align: right; }',
+'.spx-cc input:disabled { background: #f8fafc; color: #334155; border-color: #e2e8f0; }',
+'.spx-pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; background: #dbeafe; color: #1d4ed8; }',
+'.spx-pill.ok { background: #dcfce7; color: #15803d; } .spx-pill.off { background: #f1f5f9; color: #64748b; }',
+'.spx-pill.warn { background: #fef3c7; color: #92400e; }',
+'.spx-res { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 8px 0; }',
+'.spx-res div { border: 1px solid #e3e8ef; border-radius: 10px; padding: 8px 12px; background: #fff; }',
+'.spx-res small { display: block; font-size: 0.68rem; text-transform: uppercase; color: #64748b; letter-spacing: .05em; }',
+'.spx-res b { font-size: 1.1rem; } .spx-res .ok { color: #15803d; } .spx-res .mal { color: #b91c1c; }',
+'.spx-filtro { width: 100%; max-width: 420px; padding: 6px 10px; margin-bottom: 8px; border: 1px solid #c9d6df; border-radius: 8px; }',
+'.spx-ayuda { color: #475569; font-size: 0.85rem; margin: 4px 0 8px; }',
+'.spx-btn { padding: 4px 10px; border: 1px solid #0076ce; border-radius: 6px; background: #fff; color: #0076ce; cursor: pointer; }',
+'.spx-btn:hover { background: #0076ce; color: #fff; }'))
+,p_step_template=>4073832297226169690
+,p_page_template_options=>'#DEFAULT#'
+,p_protection_level=>'C'
+,p_page_component_map=>'16'
+);
+
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(43000000000002642)
+,p_process_sequence=>1
+,p_process_point=>'BEFORE_HEADER'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Valida rol movimientos de caja y banco'
+,p_static_id=>'valida-rol-movimientos'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta pagina.'');',
+'    end if;',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002645)
+,p_plug_name=>'Movimientos'
+,p_static_id=>'movimientos-selector'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>5
+,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002646)
+,p_plug_name=>'Movimientos registrados'
+,p_static_id=>'movimientos-lista'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>10
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_emp   number := fn_clean_num(:F_EMPRESA_ACTIVA);',
+'    v_html  clob;',
+'    v_ed    boolean := fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'');',
+'    v_desde date := to_date(:P60_F_DESDE, ''DD/MM/YYYY'');',
+'    v_hasta date := to_date(:P60_F_HASTA, ''DD/MM/YYYY'');',
+'    v_cta   number := nullif(fn_clean_num(:P60_F_CUENTA), 0);',
+'    v_sale  varchar2(100);',
+'    v_entra varchar2(100);',
+'    v_cts   varchar2(600);',
+'    v_conc  number;',
+'    v_lin   number;',
+'    v_n     number := 0;',
+'    function n(x number) return varchar2 is begin return to_char(nvl(x, 0), ''FM999G999G999G990D00''); end;',
+'begin',
+'    if nvl(v_emp, 0) = 0 then',
+'        return ''<p>Elige la empresa en la barra de arriba.</p>'';',
+'    end if;',
+'    v_html := ''<table class="spx-cc"><thead><tr><th>N&ordm;</th><th>Fecha</th><th>Tipo</th><th>Cuentas</th>''',
+'        || ''<th class="num">Sale</th><th class="num">Entra</th><th>Referencia</th><th>Concepto</th>''',
+'        || ''<th>Conciliado</th><th>Estado</th><th></th></tr></thead><tbody>'';',
+'    for m in (select x.* from movimientos_fondos x',
+'               where x.id_empresa = v_emp',
+'                 and (v_desde is null or x.fecha >= v_desde) and (v_hasta is null or x.fecha <= v_hasta)',
+'                 and (nvl(:P60_F_TIPO, ''TODOS'') = ''TODOS'' or x.tipo = :P60_F_TIPO)',
+'                 and (nvl(:P60_F_ESTADO, ''TODOS'') = ''TODOS'' or x.estado = :P60_F_ESTADO)',
+'                 and (v_cta is null or exists (select 1 from movimientos_fondos_lin z',
+'                                                where z.id_movimiento = x.id_movimiento and z.id_cuenta = v_cta))',
+'               order by x.fecha desc, x.id_movimiento desc',
+'               fetch first 300 rows only) loop',
+'        v_n := v_n + 1;',
+'        v_sale := null; v_entra := null; v_cts := null; v_conc := 0; v_lin := 0;',
+'        for l in (select z.signo, z.monto, z.cod_moneda, f.nombre, z.conciliado',
+'                    from movimientos_fondos_lin z join cuentas_fondos f on f.id_cuenta = z.id_cuenta',
+'                   where z.id_movimiento = m.id_movimiento order by z.signo, z.id_linea) loop',
+'            if l.signo = -1 then v_sale := n(l.monto) || '' '' || l.cod_moneda; else v_entra := n(l.monto) || '' '' || l.cod_moneda; end if;',
+'            v_cts := v_cts || case when v_cts is not null then '' &rarr; '' end || sys.htf.escape_sc(l.nombre);',
+'            v_lin := v_lin + 1;',
+'            if l.conciliado = ''S'' then v_conc := v_conc + 1; end if;',
+'        end loop;',
+'        v_html := v_html || ''<tr><td><b>'' || m.numero || ''</b></td><td>'' || to_char(m.fecha, ''DD/MM/YYYY'') || ''</td><td>''',
+'            || sys.htf.escape_sc(pkg_movimientos.fn_etiqueta(m.tipo)) || ''</td><td>'' || v_cts || ''</td>''',
+'            || ''<td class="num">'' || v_sale || ''</td><td class="num">'' || v_entra || ''</td><td>''',
+'            || sys.htf.escape_sc(m.referencia) || ''</td><td>'' || sys.htf.escape_sc(m.concepto) || ''</td><td>''',
+'            || case when m.estado = ''ANULADO'' then '''' when v_lin > 0 and v_conc = v_lin then ''<span class="spx-pill ok">S&iacute;</span>''',
+'                    when v_conc > 0 then ''<span class="spx-pill warn">Parcial</span>'' else ''No'' end',
+'            || ''</td><td><span class="spx-pill'' || case when m.estado = ''ACTIVO'' then '' ok'' else '' off'' end || ''">''',
+'            || case m.estado when ''ACTIVO'' then ''Activo'' else ''Anulado'' end || ''</span></td><td>''',
+'            || case when v_ed and m.estado = ''ACTIVO'' then',
+'                   ''<a href="javascript:void(0)" onclick="if (confirm(''''Anular el movimiento '' || m.numero || ''?'''')) {''',
+'                   || '' apex.item(''''P60_ID_ANULAR'''').setValue('''''' || m.id_movimiento || ''''''); apex.submit(''''ANULAR''''); } return false;">''',
+'                   || ''<span class="fa fa-ban"></span> Anular</a>'' end || ''</td></tr>'';',
+'    end loop;',
+'    if v_n = 0 then',
+'        v_html := v_html || ''<tr><td colspan="11">No hay movimientos con esos filtros.</td></tr>'';',
+'    end if;',
+'    return v_html || ''</tbody></table>'';',
+'end;'))
+,p_lazy_loading=>false
+,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
+,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002647)
+,p_plug_name=>'Registrar movimiento'
+,p_static_id=>'movimientos-form'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>20
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_display_condition_type=>'EXPRESSION'
+,p_plug_display_when_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'')'
+,p_plug_display_when_cond2=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002648)
+,p_name=>'P60_TAB'
+,p_item_sequence=>2
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002646)
+,p_is_persistent=>'N'
+,p_display_as=>'NATIVE_HIDDEN'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'value_protected', 'N')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002649)
+,p_name=>'P60_ID_ANULAR'
+,p_item_sequence=>3
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002646)
+,p_display_as=>'NATIVE_HIDDEN'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'value_protected', 'N')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002650)
+,p_name=>'P60_F_CUENTA'
+,p_item_sequence=>10
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002646)
+,p_prompt=>'Caja o cuenta'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_lov=>'select nombre || '' ('' || cod_moneda || '')'' as d, id_cuenta as r from cuentas_fondos where id_empresa in (select fn_clean_num(:F_EMPRESA_ACTIVA) from dual) order by case es_principal when ''S'' then 0 else 1 end, nombre'
+,p_lov_display_null=>'YES'
+,p_lov_null_text=>'Todas'
+,p_cHeight=>1
+,p_colspan=>3
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002651)
+,p_name=>'P60_F_TIPO'
+,p_item_sequence=>20
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002646)
+,p_prompt=>'Tipo'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_item_default=>'TODOS'
+,p_lov=>unistr('STATIC2:Todos;TODOS,Comisi\00F3n bancaria;COMISION,Inter\00E9s pagado;INTERES_PAGADO,Inter\00E9s ganado;INTERES_GANADO,Transferencia;TRANSFERENCIA,Dep\00F3sito;DEPOSITO')
+,p_lov_display_null=>'NO'
+,p_cHeight=>1
+,p_colspan=>3
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002652)
+,p_name=>'P60_F_DESDE'
+,p_item_sequence=>30
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002646)
+,p_prompt=>'Desde'
+,p_display_as=>'NATIVE_DATE_PICKER_APEX'
+,p_item_default_type=>'SQL_QUERY'
+,p_item_default=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'select null from dual'))
+,p_format_mask=>'DD/MM/YYYY'
+,p_cHeight=>1
+,p_colspan=>2
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'display_as', 'POPUP',
+  'max_date', 'NONE',
+  'min_date', 'NONE',
+  'multiple_months', 'N',
+  'show_time', 'N',
+  'use_defaults', 'Y')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002653)
+,p_name=>'P60_F_HASTA'
+,p_item_sequence=>40
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002646)
+,p_prompt=>'Hasta'
+,p_display_as=>'NATIVE_DATE_PICKER_APEX'
+,p_item_default_type=>'SQL_QUERY'
+,p_item_default=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'select null from dual'))
+,p_format_mask=>'DD/MM/YYYY'
+,p_cHeight=>1
+,p_colspan=>2
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'display_as', 'POPUP',
+  'max_date', 'NONE',
+  'min_date', 'NONE',
+  'multiple_months', 'N',
+  'show_time', 'N',
+  'use_defaults', 'Y')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002654)
+,p_name=>'P60_F_ESTADO'
+,p_item_sequence=>50
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002646)
+,p_prompt=>'Estado'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_item_default=>'TODOS'
+,p_lov=>'STATIC2:Todos;TODOS,Activos;ACTIVO,Anulados;ANULADO'
+,p_lov_display_null=>'NO'
+,p_cHeight=>1
+,p_colspan=>2
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(43000000000002663)
+,p_button_sequence=>60
+,p_button_plug_id=>wwv_flow_imp.id(43000000000002646)
+,p_button_name=>'BTN_VER_MOVIMIENTOS'
+,p_button_action=>'SUBMIT'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'Y'
+,p_button_image_alt=>'Ver'
+,p_icon_css_classes=>'fa-search'
+,p_grid_new_row=>'Y'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002655)
+,p_name=>'P60_TIPO'
+,p_item_sequence=>10
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002647)
+,p_prompt=>'Tipo de movimiento'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_item_default=>'COMISION'
+,p_lov=>unistr('STATIC2:Comisi\00F3n bancaria;COMISION,Inter\00E9s pagado;INTERES_PAGADO,Inter\00E9s ganado;INTERES_GANADO,Transferencia entre cuentas;TRANSFERENCIA,Dep\00F3sito de caja a banco;DEPOSITO')
+,p_lov_display_null=>'NO'
+,p_cHeight=>1
+,p_colspan=>4
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002656)
+,p_name=>'P60_FECHA'
+,p_item_sequence=>20
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002647)
+,p_prompt=>'Fecha'
+,p_display_as=>'NATIVE_DATE_PICKER_APEX'
+,p_item_default_type=>'SQL_QUERY'
+,p_item_default=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'select trunc(sysdate) from dual'))
+,p_format_mask=>'DD/MM/YYYY'
+,p_cHeight=>1
+,p_colspan=>3
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'display_as', 'POPUP',
+  'max_date', 'NONE',
+  'min_date', 'NONE',
+  'multiple_months', 'N',
+  'show_time', 'N',
+  'use_defaults', 'Y')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002657)
+,p_name=>'P60_CUENTA'
+,p_item_sequence=>30
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002647)
+,p_prompt=>'Caja o cuenta'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_lov=>'select nombre || '' ('' || cod_moneda || '')'' as d, id_cuenta as r from cuentas_fondos where id_empresa in (select fn_clean_num(:F_EMPRESA_ACTIVA) from dual) and estado = ''ACTIVO'' order by case es_principal when ''S'' then 0 else 1 end, nombre'
+,p_lov_display_null=>'NO'
+,p_cHeight=>1
+,p_colspan=>4
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002658)
+,p_name=>'P60_CUENTA_DEST'
+,p_item_sequence=>40
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002647)
+,p_prompt=>'Cuenta de destino'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_lov=>'select nombre || '' ('' || cod_moneda || '')'' as d, id_cuenta as r from cuentas_fondos where id_empresa in (select fn_clean_num(:F_EMPRESA_ACTIVA) from dual) and estado = ''ACTIVO'' order by case es_principal when ''S'' then 0 else 1 end, nombre'
+,p_lov_display_null=>'YES'
+,p_lov_null_text=>'-'
+,p_cHeight=>1
+,p_colspan=>4
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002659)
+,p_name=>'P60_MONTO'
+,p_item_sequence=>50
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002647)
+,p_prompt=>'Monto'
+,p_display_as=>'NATIVE_TEXT_FIELD'
+,p_cSize=>30
+,p_colspan=>3
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_cMaxlength=>40
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002660)
+,p_name=>'P60_MONTO_DEST'
+,p_item_sequence=>60
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002647)
+,p_prompt=>'Monto que entra'
+,p_display_as=>'NATIVE_TEXT_FIELD'
+,p_cSize=>30
+,p_colspan=>3
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_cMaxlength=>40
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002661)
+,p_name=>'P60_CONCEPTO'
+,p_item_sequence=>70
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002647)
+,p_prompt=>'Concepto'
+,p_display_as=>'NATIVE_TEXT_FIELD'
+,p_cSize=>30
+,p_colspan=>6
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_cMaxlength=>200
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002662)
+,p_name=>'P60_REFERENCIA'
+,p_item_sequence=>80
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002647)
+,p_prompt=>'Referencia'
+,p_display_as=>'NATIVE_TEXT_FIELD'
+,p_cSize=>30
+,p_colspan=>3
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_cMaxlength=>100
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(43000000000002664)
+,p_button_sequence=>90
+,p_button_plug_id=>wwv_flow_imp.id(43000000000002647)
+,p_button_name=>'BTN_GUARDAR_MOVIMIENTO'
+,p_button_action=>'SUBMIT'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'Y'
+,p_button_image_alt=>'Guardar movimiento'
+,p_icon_css_classes=>'fa-save'
+,p_grid_new_row=>'Y'
+);
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(43000000000002643)
+,p_process_sequence=>10
+,p_process_point=>'AFTER_SUBMIT'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Guardar movimiento'
+,p_static_id=>'guardar-movimiento'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_id  number;',
+'    v_emp number := fn_clean_num(:F_EMPRESA_ACTIVA);',
+'    v_num varchar2(20);',
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta accion.'');',
+'    end if;',
+'    pkg_movimientos.prc_registrar(',
+'        p_id_empresa        => v_emp,',
+'        p_tipo              => :P60_TIPO,',
+'        p_fecha             => to_date(:P60_FECHA, ''DD/MM/YYYY''),',
+'        p_id_cuenta         => nullif(fn_clean_num(:P60_CUENTA), 0),',
+'        p_id_cuenta_destino => nullif(fn_clean_num(:P60_CUENTA_DEST), 0),',
+'        p_monto             => fn_clean_num(:P60_MONTO),',
+'        p_monto_destino     => fn_clean_num(:P60_MONTO_DEST),',
+'        p_concepto          => :P60_CONCEPTO,',
+'        p_referencia        => :P60_REFERENCIA,',
+'        p_usuario           => :APP_USER,',
+'        p_id_movimiento     => v_id);',
+'    select numero into v_num from movimientos_fondos where id_movimiento = v_id;',
+'    -- lo escrito se limpia y se vuelve a la lista',
+'    for x in (select column_value n from table(sys.odcivarchar2list(''P60_MONTO'', ''P60_MONTO_DEST'', ''P60_CONCEPTO'',',
+'                                                                       ''P60_REFERENCIA'', ''P60_CUENTA_DEST''))) loop',
+'        apex_util.set_session_state(x.n, null);',
+'    end loop;',
+'    apex_util.set_session_state(''P60_TAB'', ''43000000000002646'');',
+'    apex_application.g_print_success_message := ''Movimiento '' || v_num || '' registrado.'';',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+,p_process_when_button_id=>wwv_flow_imp.id(43000000000002664)
+);
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(43000000000002644)
+,p_process_sequence=>20
+,p_process_point=>'AFTER_SUBMIT'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Anular movimiento'
+,p_static_id=>'anular-movimiento'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_id number := nullif(fn_clean_num(:P60_ID_ANULAR), 0);',
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta accion.'');',
+'    end if;',
+'    pkg_movimientos.prc_anular(v_id, :APP_USER);',
+'    apex_util.set_session_state(''P60_ID_ANULAR'', null);',
+'    apex_util.set_session_state(''P60_TAB'', ''43000000000002646'');',
+'    apex_application.g_print_success_message := ''Movimiento anulado.'';',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+,p_process_when=>'ANULAR'
+,p_process_when_type=>'REQUEST_EQUALS_CONDITION'
 );
 end;
 /

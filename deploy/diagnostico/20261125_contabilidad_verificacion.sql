@@ -137,7 +137,8 @@ begin
     select count(*) into v_n2 from cuentas_fondos f join ctb_cuentas c on c.id_cuenta_ctb = f.id_cuenta_ctb
      where f.id_empresa = E and ((f.tipo = 'CAJA' and c.codigo = '1.1.1.10.010')
                               or (f.tipo = 'BANCO' and c.codigo = '1.1.1.30.010'));
-    if v_a <> 218 or v_b <> 29 or v_n2 <> 2 or v_n <> 218 then
+    -- 2026-12-03 (V5): 32 conceptos (+ COMISIONES_BANCARIAS, INTERESES_BANCARIOS_GASTO, INTERESES_BANCARIOS_INGRESO)
+    if v_a <> 218 or v_b <> 32 or v_n2 <> 2 or v_n <> 218 then
         falla('K1 instalar plan: cuentas=' || v_a || ' conceptos=' || v_b || ' fondos=' || v_n2 || ' devuelto=' || v_n);
     end if;
     if pkg_contabilidad.fn_instalar_plan(E, U) <> 0 then

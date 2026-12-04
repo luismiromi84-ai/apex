@@ -1,0 +1,2 @@
+2026-12-04 Asientos (51) en pestanas
+import 128 OK; post 4/4; pestanas_navegador P1-P7 FALLAS=0; contabilidad_navegador FALLAS=0

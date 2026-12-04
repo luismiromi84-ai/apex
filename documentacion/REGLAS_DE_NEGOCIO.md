@@ -69,7 +69,9 @@ hoy. Si una regla cambia en el código, se cambia aquí en el mismo commit.
    **concepto de ISLR**. Si retiene, el cobro propone la retención de cada factura con la regla de las
    compras: **base sin IGTF × % de base × tarifa del concepto − sustraendo (UT)**, nunca negativa, en
    bolívares, repartida en proporción a lo abonado y descontando lo ya retenido en cobros anteriores.
-   Es solo una propuesta: se puede corregir. El comprobante lo escribe el usuario.
+   Es solo una propuesta: se puede corregir. El concepto de la ficha es el **sugerido**: en la fila del
+   cobro se puede elegir otro (un cliente puede retener varios) y el monto se recalcula con ese concepto.
+   El comprobante lo escribe el usuario.
 5. **Retención de IVA del cliente:** si es agente de retención, la factura retiene el **75 %** del IVA
    (porcentaje configurable por cliente, 0–100).
 6. **SPE (Sujeto Pasivo Especial):** solo una empresa SPE causa IGTF; se marca en la empresa.
@@ -305,7 +307,8 @@ no cambia (`-20161`); anular no mueve el kardex.
    empresa y estar activa (`-20125`).
 3. La pantalla **Cajas y bancos** muestra por cuenta los cobros (entradas: el neto del cobro), los
    pagos (salidas: el pago con su IGTF) y el **saldo**, todo en bolívares a la tasa de cada movimiento.
-   Es la base de la conciliación bancaria.
+   Es la base de la conciliación bancaria. Desde el 2026-12-03 suma también los **otros movimientos**
+   (sección 11 quater): saldo = saldo inicial + entradas − salidas + otros movimientos.
 
 ## 11 ter. Conciliación bancaria
 
@@ -316,6 +319,36 @@ no cambia (`-20161`); anular no mueve el kardex.
    queda «en tránsito» y aparece en el período siguiente.
 4. Una conciliación abierta por cuenta (`-20170`); el período no puede pisar el último cierre
    (`-20171`). Anular una abierta desmarca sus movimientos.
+5. **Otros movimientos (V5, 2026-12-03):** también se marcan las líneas de las comisiones, los
+   intereses, las transferencias y los depósitos de esa cuenta, y suman al saldo según el sistema con su
+   signo (entra +, sale −).
+
+## 11 quater. Otros movimientos de caja y banco (V5, 2026-12-03)
+
+Lo que mueve el saldo de una caja o un banco y no es un cobro ni un pago a proveedor. Se registra en
+**Finanzas › Movimientos de caja y banco**; solo ADMIN, GERENCIA, CONTABILIDAD y PRUEBA.
+
+1. **Tipos:** comisión bancaria (sale), interés pagado (sale), interés ganado (entra), transferencia
+   entre cuentas propias (sale de una y entra a otra) y depósito de caja a banco (transferencia cuyo
+   origen es una **caja** y su destino un **banco**, `-20231`).
+2. Cada movimiento lleva su **número `M-000001`** (serie `MOVIMIENTO`) y **una línea por cuenta afectada**,
+   con su monto en la **moneda de la cuenta**, la tasa del día y el monto en Bs. En una transferencia
+   entre monedas distintas se escriben **los dos montos** (`-20232`); en la misma moneda son iguales.
+3. **Validaciones** (en la base, no en la pantalla): la empresa es del usuario y las cuentas son de la
+   empresa y están activas (`-20230`); el monto es mayor que cero y la fecha no es futura (`-20232`);
+   origen y destino distintos (`-20231`); **no se registra un movimiento dentro de un período que la
+   cuenta ya concilió y cerró** (`-20234`); debe haber tasa de la moneda (`-20233`).
+4. **Anular** no borra: el movimiento queda `ANULADO`. Se bloquea si alguna de sus líneas está en una
+   conciliación **cerrada** (`-20236`); en una abierta, la línea se libera sola. Anular de nuevo no hace
+   nada.
+5. **Contabilidad** («Contabilizar» del cierre mensual): comisión = Debe 6.2.1.20.010 / Haber la cuenta;
+   interés pagado = Debe 6.2.1.10.010 / Haber la cuenta; interés ganado = Debe la cuenta / Haber
+   4.3.1.10.090; transferencia o depósito = Debe la cuenta de destino / Haber la de origen (la diferencia
+   de cambio, si las monedas difieren, va a `DIFERENCIAL_CAMBIARIO`). Un movimiento anulado y ya
+   contabilizado genera el **reverso** de su asiento. Los conceptos son `COMISIONES_BANCARIAS`,
+   `INTERESES_BANCARIOS_GASTO` e `INTERESES_BANCARIOS_INGRESO` (Venezuela; México debe asignarlos).
+6. Los montos se escriben como se prefiera (`50.5` o `50,5`): al salir del campo quedan en el formato
+   del país.
 
 ## 12. Impuestos
 

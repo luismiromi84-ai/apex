@@ -106,6 +106,15 @@ create or replace package body pkg_conciliacion as
                    and x.id_cuenta = r.id_cuenta
                    and x.estado = 'ACTIVO'
                    and (x.id_conciliacion is null or x.id_conciliacion = p_id_conciliacion);
+            elsif m.t = 'M' then
+                -- 2026-12-03 (V5): una linea de movimiento (comision, interes, transferencia, deposito).
+                update movimientos_fondos_lin z set z.conciliado = case when m.ok = 1 then 'S' else 'N' end,
+                       z.fecha_conciliacion = case when m.ok = 1 then nvl(z.fecha_conciliacion, sysdate) end,
+                       z.id_conciliacion = case when m.ok = 1 then p_id_conciliacion end
+                 where z.id_linea = m.id
+                   and z.id_cuenta = r.id_cuenta
+                   and z.estado = 'ACTIVO'
+                   and (z.id_conciliacion is null or z.id_conciliacion = p_id_conciliacion);
             elsif m.t = 'P' then
                 update pagos y set y.conciliado = case when m.ok = 1 then 'S' else 'N' end,
                        y.fecha_conciliacion = case when m.ok = 1 then nvl(y.fecha_conciliacion, sysdate) end,
@@ -123,6 +132,7 @@ create or replace package body pkg_conciliacion as
         v_mon varchar2(3);
         v_ent number;
         v_sal number;
+        v_mov number;
     begin
         select c.saldo_inicial, f.cod_moneda into v_ini, v_mon
           from conciliaciones c join cuentas_fondos f on f.id_cuenta = c.id_cuenta
@@ -133,7 +143,10 @@ create or replace package body pkg_conciliacion as
         select nvl(sum(fn_importe(y.monto + nvl(y.igtf_monto, 0), y.cod_moneda, y.tipo_cambio, y.fecha_pago, v_mon)), 0)
           into v_sal from pagos y
          where y.id_conciliacion = p_id_conciliacion and y.estado = 'ACTIVO';
-        return round(nvl(v_ini, 0) + v_ent - v_sal, 2);
+        -- 2026-12-03 (V5): las lineas de movimientos marcadas suman con su signo (ya vienen en la moneda de la cuenta)
+        select nvl(sum(z.signo * z.monto), 0) into v_mov from movimientos_fondos_lin z
+         where z.id_conciliacion = p_id_conciliacion and z.estado = 'ACTIVO';
+        return round(nvl(v_ini, 0) + v_ent - v_sal + v_mov, 2);
     end fn_saldo_sistema;
 
     procedure prc_cerrar(p_id_conciliacion in number, p_saldo_banco in number, p_usuario in varchar2) is
@@ -173,6 +186,8 @@ create or replace package body pkg_conciliacion as
          where x.id_conciliacion = p_id_conciliacion;
         update pagos y set y.conciliado = 'N', y.fecha_conciliacion = null, y.id_conciliacion = null
          where y.id_conciliacion = p_id_conciliacion;
+        update movimientos_fondos_lin z set z.conciliado = 'N', z.fecha_conciliacion = null, z.id_conciliacion = null
+         where z.id_conciliacion = p_id_conciliacion;
         update conciliaciones c set c.estado = 'ANULADA' where c.id_conciliacion = p_id_conciliacion;
     end prc_anular;
 
