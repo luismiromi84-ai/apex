@@ -31,7 +31,7 @@ CREATE TABLE "FOLIO_CONTADOR"
   USING INDEX  ENABLE,
 	 CONSTRAINT "CK_FOLIO_CONTADOR_TIPO" CHECK (tipo IN ('PRESUPUESTO', 'FAC', 'NC', 'ND', 'CONTROL',
 	                                                    'FAC_PROV', 'CONTROL_PROV', 'ARTICULO',
-	                                                    'PROD', 'SERV', 'KARDEX', 'COBRO')) ENABLE,
+	                                                    'PROD', 'SERV', 'KARDEX', 'COBRO', 'MOVIMIENTO')) ENABLE,
 	 CONSTRAINT "FK_FOLIO_CONTADOR_EMPRESA" FOREIGN KEY ("ID_EMPRESA")
 	  REFERENCES "EMPRESAS" ("ID_EMPRESA") ENABLE
   ) ;

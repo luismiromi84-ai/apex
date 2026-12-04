@@ -1,0 +1,3 @@
+2026-12-04 V5 otros movimientos de caja y banco
+migracion 20261203_movimientos_fondos.sql OK; import 128 OK; post 4/4; sql 7/7; fixture 94/94 (contabilidad K1: 32 conceptos)
+movimientos_fondos_verificacion M1-M9 FALLAS=0; movimientos_navegador N1-N7 FALLAS=0; menu, conciliacion, cajas_bancos, home y contabilidad navegador FALLAS=0

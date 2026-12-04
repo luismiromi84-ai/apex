@@ -553,6 +553,8 @@ create or replace package body pkg_contabilidad as
         v_fon  number;
         v_pri  number;
         v_gas  number;
+        v_ent  number;
+        v_sal  number;
 
         procedure falla(p_doc varchar2) is
         begin
@@ -809,6 +811,52 @@ create or replace package body pkg_contabilidad as
             end;
         end loop;
 
+        -- 5b. otros movimientos de caja y banco (V5, 2026-12-03): comision, interes, transferencia, deposito.
+        -- Cada linea (cuenta afectada) va a su cuenta de fondo con el monto en Bs; la contrapartida es el gasto
+        -- o ingreso financiero, o la otra cuenta de fondo; si las monedas difieren, la diferencia va al
+        -- diferencial cambiario.
+        for mv in (select x.id_movimiento, x.numero, x.tipo, x.fecha, x.concepto
+                     from movimientos_fondos x
+                    where x.id_empresa = E and trunc(x.fecha) <= v_fin and x.estado = 'ACTIVO'
+                      and not exists (select 1 from ctb_asientos a where a.id_empresa = E and a.origen = 'AUTOMATICO'
+                                         and a.doc_tipo = 'MOVIMIENTO' and a.id_doc = x.id_movimiento
+                                         and a.evento = 'MOVIMIENTO')
+                    order by x.fecha, x.id_movimiento) loop
+            savepoint sp_doc;
+            begin
+                v_ent := 0;
+                v_sal := 0;
+                for l in (select z.id_cuenta, z.signo, z.cod_moneda, z.monto, z.tipo_cambio, z.monto_bs
+                            from movimientos_fondos_lin z
+                           where z.id_movimiento = mv.id_movimiento and z.estado = 'ACTIVO'
+                           order by z.signo desc, z.id_linea) loop
+                    l_add(fondo(l.id_cuenta), l.monto_bs, case when l.signo = 1 then 'D' else 'H' end,
+                          pkg_movimientos.fn_etiqueta(mv.tipo) || ' ' || mv.numero,
+                          l.cod_moneda, l.monto, l.tipo_cambio);
+                    if l.signo = 1 then v_ent := v_ent + l.monto_bs; else v_sal := v_sal + l.monto_bs; end if;
+                end loop;
+                if mv.tipo = 'COMISION' then
+                    l_add(fn_cuenta(E, 'COMISIONES_BANCARIAS'), v_sal, 'D', 'Comision bancaria ' || mv.numero);
+                elsif mv.tipo = 'INTERES_PAGADO' then
+                    l_add(fn_cuenta(E, 'INTERESES_BANCARIOS_GASTO'), v_sal, 'D', 'Interes pagado ' || mv.numero);
+                elsif mv.tipo = 'INTERES_GANADO' then
+                    l_add(fn_cuenta(E, 'INTERESES_BANCARIOS_INGRESO'), v_ent, 'H', 'Interes ganado ' || mv.numero);
+                else
+                    -- transferencia o deposito: lo que entra menos lo que sale, a diferencial cambiario
+                    l_add(fn_cuenta(E, 'DIFERENCIAL_CAMBIARIO'), v_sal - v_ent, 'D', 'Diferencia de tasa ' || mv.numero);
+                end if;
+                v_id := asentar(E, mv.fecha, pkg_movimientos.fn_etiqueta(mv.tipo) || ' ' || mv.numero
+                                || case when mv.concepto is not null then ' - ' || mv.concepto end,
+                                'MOVIMIENTO', mv.id_movimiento, 'MOVIMIENTO', p_usuario);
+                if v_id is not null then p_creados := p_creados + 1; end if;
+            exception
+                when others then
+                    g_l.delete;
+                    rollback to sp_doc;
+                    falla('Movimiento ' || mv.numero);
+            end;
+        end loop;
+
         -- 6. kardex (menos las entradas de compra, que van en el asiento de la compra)
         for k in (select m.doc_tipo, nvl(m.id_doc, min(m.id_movimiento)) id_doc, m.tipo_movimiento,
                          min(trunc(m.fecha_movimiento)) fecha,
@@ -852,6 +900,9 @@ create or replace package body pkg_contabilidad as
                    where x.id_empresa = E and x.estado = 'ANULADO'
                   union all
                   select 'PAGO', x.id_pago, nvl(x.fecha_modificacion, sysdate) from pagos x
+                   where x.id_empresa = E and x.estado = 'ANULADO'
+                  union all
+                  select 'MOVIMIENTO', x.id_movimiento, nvl(x.fecha_modificacion, sysdate) from movimientos_fondos x
                    where x.id_empresa = E and x.estado = 'ANULADO'
                   union all
                   select 'COMPRA', x.id_compra, nvl(x.fecha_modificacion, sysdate) from compras x

@@ -181,6 +181,8 @@ try:
     cur.execute("""select estado, numero, total_debe from ctb_asientos where id_empresa = :e
                     and concepto = 'Factura de prueba en navegador'""", e=E)
     est = cur.fetchone()
+    if not est and os.environ.get('DEPURA'):
+        print('PAGINA', texto()[:500].replace(chr(10), ' | '), nav.js('JSON.stringify({tab: apex.item("P51_TAB").getValue(), id: apex.item("P51_ID_ASIENTO").getValue(), est: apex.item("P51_ESTADO").getValue()})'))
     ok("C3 el asiento cuadrado se confirma con el numero 1 del mes",
        dif_cls == "ok" and "COBRAR" in str(nombre) and est and est[0] == "CONFIRMADO" and est[1] == 1 and float(est[2]) == 116,
        (dif_cls, nombre, est))
