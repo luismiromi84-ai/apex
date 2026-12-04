@@ -61,6 +61,7 @@ prompt ============================================================
 @@../tabla/conciliaciones.sql
 @@../tabla/cobros.sql
 @@../tabla/movimientos_fondos.sql
+@@../tabla/ajustes_cuenta.sql
 @@../tabla/recibos.sql
 @@../tabla/pagos.sql
 @@../tabla/pagos_detalle.sql
@@ -184,6 +185,7 @@ prompt ============================================================
 @@../package/pkg_toma_fisica.sql
 @@../package/pkg_conciliacion.sql
 @@../package/pkg_movimientos.sql
+@@../package/pkg_ajustes.sql
 @@../package/pkg_contabilidad.sql
 
 prompt ============================================================

@@ -857,6 +857,40 @@ create or replace package body pkg_contabilidad as
             end;
         end loop;
 
+        -- 5c. ajustes de cuenta (V17, 2026-12-04): una diferencia de un documento sin nota de credito ni de debito.
+        -- Cliente: positivo = debe mas (D por cobrar / H diferencial), negativo al reves. Proveedor: positivo = debemos
+        -- mas (D diferencial / H por pagar), negativo al reves. La contrapartida es el diferencial cambiario.
+        for aj in (select x.id_ajuste, x.tipo, x.fecha, x.monto, x.monto_bs, x.cod_moneda, x.tipo_cambio, x.motivo,
+                          f.folio_factura fol_c, f.id_cliente, c.folio_factura fol_p, c.id_proveedor
+                     from ajustes_cuenta x
+                     left join facturas f on f.id_factura = x.id_factura
+                     left join compras c on c.id_compra = x.id_compra
+                    where x.id_empresa = E and trunc(x.fecha) <= v_fin and x.estado = 'ACTIVO'
+                      and not exists (select 1 from ctb_asientos a where a.id_empresa = E and a.origen = 'AUTOMATICO'
+                                         and a.doc_tipo = 'AJUSTE' and a.id_doc = x.id_ajuste and a.evento = 'AJUSTE')
+                    order by x.fecha, x.id_ajuste) loop
+            savepoint sp_doc;
+            begin
+                if aj.tipo = 'C' then
+                    l_add(fn_cuenta(E, 'CXC'), aj.monto_bs, 'D', 'Ajuste de cuenta ' || aj.fol_c,
+                          aj.cod_moneda, aj.monto, aj.tipo_cambio, 'C', aj.id_cliente);
+                    l_add(fn_cuenta(E, 'DIFERENCIAL_CAMBIARIO'), aj.monto_bs, 'H', 'Ajuste de cuenta ' || aj.fol_c);
+                else
+                    l_add(fn_cuenta(E, 'DIFERENCIAL_CAMBIARIO'), aj.monto_bs, 'D', 'Ajuste de cuenta ' || aj.fol_p);
+                    l_add(fn_cuenta(E, 'CXP'), aj.monto_bs, 'H', 'Ajuste de cuenta ' || aj.fol_p,
+                          aj.cod_moneda, aj.monto, aj.tipo_cambio, 'P', aj.id_proveedor);
+                end if;
+                v_id := asentar(E, aj.fecha, 'Ajuste de cuenta ' || pkg_ajustes.fn_numero(aj.id_ajuste) || ' - ' || aj.motivo,
+                                'AJUSTE', aj.id_ajuste, 'AJUSTE', p_usuario);
+                if v_id is not null then p_creados := p_creados + 1; end if;
+            exception
+                when others then
+                    g_l.delete;
+                    rollback to sp_doc;
+                    falla('Ajuste ' || pkg_ajustes.fn_numero(aj.id_ajuste));
+            end;
+        end loop;
+
         -- 6. kardex (menos las entradas de compra, que van en el asiento de la compra)
         for k in (select m.doc_tipo, nvl(m.id_doc, min(m.id_movimiento)) id_doc, m.tipo_movimiento,
                          min(trunc(m.fecha_movimiento)) fecha,
@@ -903,6 +937,9 @@ create or replace package body pkg_contabilidad as
                    where x.id_empresa = E and x.estado = 'ANULADO'
                   union all
                   select 'MOVIMIENTO', x.id_movimiento, nvl(x.fecha_modificacion, sysdate) from movimientos_fondos x
+                   where x.id_empresa = E and x.estado = 'ANULADO'
+                  union all
+                  select 'AJUSTE', x.id_ajuste, nvl(x.fecha_modificacion, sysdate) from ajustes_cuenta x
                    where x.id_empresa = E and x.estado = 'ANULADO'
                   union all
                   select 'COMPRA', x.id_compra, nvl(x.fecha_modificacion, sysdate) from compras x

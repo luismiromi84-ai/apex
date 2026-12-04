@@ -373,6 +373,23 @@ PRUEBA, y solo de las empresas del usuario. Solo lee: no cambia nada.
 4. El **estado de cuenta** de un cliente o proveedor lista sus documentos con saldo (emisión, vencimiento, días de
    atraso, moneda, saldo y saldo en Bs) y el total pendiente; se imprime con el botón **Imprimir**.
 
+## 11 sexies. Ajustes de cuenta (V17, 2026-12-04)
+
+Una diferencia pequeña de **un documento** (céntimos, redondeos) que se corrige **sin nota de crédito ni de
+débito**. Se registra en **Finanzas › Ajustes de cuenta**; solo ADMIN, GERENCIA, CONTABILIDAD y PRUEBA.
+
+1. Se aplica a una **factura o nota de débito** del cliente ya procesada, o a una **compra** ya registrada
+   (también si está pagada). Un borrador no se ajusta.
+2. **Monto** en la moneda del documento: *baja lo que se debe* o *sube lo que se debe*. No pasa del **5 %** del
+   documento (más que eso se corrige con una nota) y uno que baja no puede exceder el saldo (`-20254`).
+3. El ajuste entra en el **saldo del documento** (`FN_SALDO_FACTURA`, `FN_IMPORTE_COMPRA`). Un ajuste que baja la
+   deuda deja el documento **PARCIAL** (o **PAGADA** si el saldo queda en cero); uno que la sube no cambia el estado.
+4. **No es un documento fiscal:** no entra a los libros de compras y ventas ni a retenciones.
+5. **Contabilidad:** el asiento automático lleva cuentas por cobrar (o por pagar) contra **Diferencial
+   cambiario**, a la tasa del documento. Anular el ajuste reversa su asiento y devuelve el saldo (no se anula si
+   eso dejaría al documento cobrado de más).
+6. **No se borra: se anula.** Número `AJ-000001`; errores `-20250..-20259`.
+
 ## 12. Impuestos
 
 | País | Impuestos |
