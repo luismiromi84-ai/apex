@@ -1,0 +1,2 @@
+2026-12-03 cliente que retiene ISLR + cobro lo propone
+migracion 4 sentencias OK; import 127 OK; post 4/4; sql 6/6; fixture 94/94; cliente_islr_verificacion FALLAS=0; cobro_multiple_navegador W0-W11 FALLAS=0

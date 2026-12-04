@@ -65,6 +65,11 @@ hoy. Si una regla cambia en el código, se cambia aquí en el mismo commit.
    - El RIF/RFC se guarda en **mayúsculas**.
 4. El **tipo de persona** (jurídica/natural) es un dato propio y **no se deduce de la letra** del RFC
    mexicano.
+4b. **Retención de ISLR del cliente (2026-12-03):** la ficha del cliente tiene **Retiene ISLR** (S/N) y su
+   **concepto de ISLR**. Si retiene, el cobro propone la retención de cada factura con la regla de las
+   compras: **base sin IGTF × % de base × tarifa del concepto − sustraendo (UT)**, nunca negativa, en
+   bolívares, repartida en proporción a lo abonado y descontando lo ya retenido en cobros anteriores.
+   Es solo una propuesta: se puede corregir. El comprobante lo escribe el usuario.
 5. **Retención de IVA del cliente:** si es agente de retención, la factura retiene el **75 %** del IVA
    (porcentaje configurable por cliente, 0–100).
 6. **SPE (Sujeto Pasivo Especial):** solo una empresa SPE causa IGTF; se marca en la empresa.

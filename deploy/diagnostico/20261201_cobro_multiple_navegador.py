@@ -10,6 +10,8 @@ los borra todos, junto con el cobro, y devuelve el contador de folios COBRO al m
   W8 tras un cobro parcial, Todo trae el saldo con la retencion que falta
   W9 los numeros se leen como se escriben (2.5 es 2,5 y no 25)
   W10 al salir de un campo de monto, queda en el formato del pais (2.5 -> 2,50)
+  W11 el cliente que retiene ISLR: el cobro propone el ISLR y su concepto
+  W12 otro concepto de ISLR en la fila recalcula el monto con ese concepto
   W1 al elegir el cliente se listan sus dos facturas por cobrar
   W2 el resumen en vivo: F1 todo (1.160) + F2 300 con 10 Bs de ISLR; formas 1.200 + 300 Bs -> sobran 50
   W3 si falta dinero, el cobro se rechaza diciendo cuanto falta y lo escrito se conserva
@@ -274,6 +276,52 @@ try:
     })()''' % SEL)
     ok("W10 al salir del campo el monto queda en formato del pais: 2.5 -> 2,50; tasa 930,0032; 1234.5 -> 1.234,50",
        fmt == '["2,50","930,0032","1.234,50","103,00","1.004,50"]', fmt)
+    # W11 (2026-12-03): si el cliente retiene ISLR (ficha: retiene_islr + concepto), el cobro propone el
+    # ISLR que falta, en proporcion a lo abonado, y elige el concepto; lo corregido a mano se respeta.
+    cur.execute("select min(id_concepto) from islr_conceptos where activo = 'S' and nvl(sustraendo_ut, 0) = 0"
+                " and tarifa > 0 and base_pct = 100")
+    K = cur.fetchone()[0]
+    cur.execute("update clientes set retiene_islr = 'S', id_concepto_islr = :k where id_cliente = :c", k=K, c=CLI)
+    con.commit()
+    cur.execute("select fn_islr_factura_bs(:f, :k) from dual", f=F3, k=K)
+    ISLR_F3 = float(cur.fetchone()[0])
+    nav.js('window.location.href="%s/f?p=100:59:%s"' % (aud.BASE, ses))
+    nav.esperar('document.readyState === "complete" && !!window.apex && !!apex.item("P59_ID_CLIENTE")', 60)
+    time.sleep(2)
+    nav.js('apex.item("P59_ID_CLIENTE").setValue("%d");' % CLI)
+    time.sleep(5)
+    nav.esperar(SEL, 60)
+    time.sleep(1)
+    nav.js('spxTodo(%s.querySelector("button"))' % SEL)
+    todo_i = nav.js('%s.querySelector(".spx-rislr").value + "|" + %s.querySelector(".spx-concepto").value' % (SEL, SEL))
+    nav.js('(function(){var tr=%s; var r=tr.querySelector(".spx-rislr"); r.value="1"; spxManual(r);'
+           ' tr.querySelector(".spx-abono").value="174"; spxAbono(tr.querySelector(".spx-abono"));})()' % SEL)
+    manual_i = nav.js('%s.querySelector(".spx-rislr").value' % SEL)
+    esp = nav.js('spxFmt(%s)' % ISLR_F3)
+    ok("W11 el cliente que retiene ISLR: Todo propone el ISLR (%.2f) y su concepto; lo corregido a mano se respeta" % ISLR_F3,
+       ISLR_F3 > 0 and todo_i == "%s|%d" % (esp, K) and manual_i == "1", (todo_i, esp, K, manual_i))
+    # W12 (2026-12-03): un cliente puede retener varios conceptos: el de la ficha es el sugerido y al elegir
+    # otro en la fila el ISLR se recalcula con ESE concepto (otro sin sustraendo; uno con sustraendo que
+    # supera lo retenido da 0 y borra el monto; sin concepto no hay ISLR).
+    cur.execute("select min(id_concepto) from islr_conceptos where activo = 'S' and nvl(sustraendo_ut, 0) = 0"
+                " and tarifa > 0 and base_pct = 100 and id_concepto <> :k", k=K)
+    K2 = cur.fetchone()[0]
+    cur.execute("select min(id_concepto) from islr_conceptos where activo = 'S' and sustraendo_ut > 0")
+    K3 = cur.fetchone()[0]
+    cur.execute("select fn_islr_factura_bs(:f, :k2), fn_islr_factura_bs(:f, :k3) from dual", f=F3, k2=K2, k3=K3)
+    e2, e3 = [float(x) for x in cur.fetchone()]
+    nav.js('spxTodo(%s.querySelector("button"))' % SEL)
+    base_i = nav.js('%s.querySelector(".spx-rislr").value' % SEL)
+    def elige(k):
+        nav.js('(function(){var s=%s.querySelector(".spx-concepto"); s.value="%s"; spxConcepto(s);})()' % (SEL, k))
+        return nav.js('%s.querySelector(".spx-rislr").value' % SEL)
+    r2 = elige(K2)
+    r3 = elige(K3)
+    r0 = elige("")
+    esp2 = nav.js('spxFmt(%s)' % e2)
+    ok("W12 otro concepto en la fila recalcula el ISLR: %s -> %.2f, concepto con sustraendo -> %.2f, sin concepto -> vacio"
+       % (K2, e2, e3), e2 > 0 and base_i != esp2 and r2 == esp2 and r3 == ("" if e3 <= 0 else nav.js('spxFmt(%s)' % e3)) and r0 == "",
+       (base_i, r2, esp2, r3, e3, r0))
 finally:
     if nav:
         nav.cerrar()

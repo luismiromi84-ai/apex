@@ -1,0 +1,2 @@
+2026-12-03 concepto de ISLR por fila en el cobro
+import 127 OK; post 4/4; cobro_multiple_navegador W0-W12 FALLAS=0
