@@ -47,8 +47,10 @@ create or replace package body pkg_cobros as
         v_ret   number;
         v_comp  varchar2(20);
         v_cobros number;
+        v_aj     number;
     begin
         v_saldo := fn_saldo_factura(p_id_factura);
+        select count(*) into v_aj from ajustes_cuenta where id_factura = p_id_factura and estado = 'ACTIVO' and monto < 0;
 
         select count(*),
                nvl(sum(retencion_iva_bs), 0),
@@ -63,7 +65,7 @@ create or replace package body pkg_cobros as
 
         update facturas set
                estado = case
-                          when v_cobros = 0 then 'TIMBRADA'
+                          when v_cobros = 0 and v_aj = 0 then 'TIMBRADA'
                           when v_saldo <= 0.01 then 'PAGADA'
                           else 'PARCIAL'
                         end,

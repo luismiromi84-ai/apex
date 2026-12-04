@@ -1038,6 +1038,20 @@ wwv_flow_imp_shared.create_list_item(
 ,p_list_item_current_for_pages=>'60'
 );
 wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(43000000000002700)
+,p_list_item_display_sequence=>17
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002454)
+,p_list_item_link_text=>'Ajustes de cuenta'
+,p_static_id=>'ajustes-cuenta'
+,p_list_item_link_target=>'f?p=&APP_ID.:62:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-balance-scale'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'62'
+);
+wwv_flow_imp_shared.create_list_item(
  p_id=>wwv_flow_imp.id(4300000000002456)
 ,p_list_item_display_sequence=>20
 ,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002454)
@@ -16328,6 +16342,7 @@ wwv_flow_imp_page.create_page_plug(
 '    grupo(''Impuestos'', ''fa-percent'');',
 '    t(''Cajas y bancos'', ''fa-university'', ''Saldos por cuenta'', 46, ''ADMIN,GERENCIA,CONTABILIDAD,FACTURACION,PRUEBA'');',
 '    t(''Movimientos de caja y banco'', ''fa-exchange'', ''Comisiones, intereses y transferencias'', 60, ''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'');',
+'    t(''Ajustes de cuenta'', ''fa-balance-scale'', ''C&eacute;ntimos y diferencias sin nota'', 62, ''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'');',
 '    t(''Conciliaci&oacute;n bancaria'', ''fa-balance-scale'', ''Cuadre con el banco'', 48, ''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'');',
 '    t(''Tasas de cambio'', ''fa-exchange'', ''Tasas del BCV'', 55, ''ADMIN,GERENCIA,CONTABILIDAD,FACTURACION,CONSULTA,PRUEBA'');',
 '    grupo(''Finanzas'', ''fa-university'');',
@@ -53053,6 +53068,354 @@ wwv_flow_imp_page.create_page_plug(
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
 ,p_include_in_reg_disp_sel_yn=>'Y'
+);
+
+end;
+/
+prompt --application/pages/page_00062
+begin
+wwv_flow_imp_page.create_page(
+ p_id=>62
+,p_name=>'Ajustes de cuenta'
+,p_alias=>'AJUSTES-CUENTA'
+,p_step_title=>'Ajustes de cuenta'
+,p_warn_on_unsaved_changes=>'N'
+,p_autocomplete_on_off=>'OFF'
+,p_javascript_code_onload=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'apex.jQuery(function ($) {',
+'    // Pestanas: abre «Nuevo ajuste» si hubo un error al guardar; si no, la lista. Se vigila 12 s y se exigen',
+'    // 3 revisiones seguidas (el aviso de error se dibuja tarde y el selector puede volver a la primera).',
+'    var spxN = 0, spxFirme = 0;',
+'    (function spxSel() {',
+'        var hayError = !!document.querySelector(''.a-Notification--error, .t-Alert--warning, .t-Alert--danger, #t_Alert_Notification'');',
+'        if (hayError) {',
+'            var r = document.getElementById(''R43000000000002688'');',
+'            if (r && r.className.indexOf(''apex-rds-element-selected'') >= 0) {',
+'                if (++spxFirme >= 3) { return; }',
+'            } else {',
+'                spxFirme = 0;',
+'                var a = document.querySelector(''#R43000000000002688_tab a'');',
+'                if (a) { a.click(); }',
+'            }',
+'        }',
+'        if (spxN++ < 60) { window.setTimeout(spxSel, 200); }',
+'    })();',
+'    // una factura o una compra, no las dos: elegir una limpia la otra',
+'    $(''#P62_FACTURA'').on(''change'', function () { if ($(this).val()) { apex.item(''P62_COMPRA'').setValue(''''); } });',
+'    $(''#P62_COMPRA'').on(''change'', function () { if ($(this).val()) { apex.item(''P62_FACTURA'').setValue(''''); } });',
+'});'))
+,p_inline_css=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'.t-Region-header { background: linear-gradient(135deg, #0076ce 0%, #005291 100%) !important;',
+'  border: none !important; padding: 0 14px !important; --ut-region-header-padding-y: 0.625rem !important; }',
+'.t-Region-header .t-Region-title, .t-Region-header .t-Region-title * { color: #ffffff !important;',
+'  font-weight: 600 !important; font-size: 0.95rem !important; }',
+'.spx-cc { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 10px; }',
+'.spx-cc th { text-align: left; padding: 7px 8px; border-bottom: 2px solid #d6e2ea; color: #0b4f7c; }',
+'.spx-cc td { padding: 5px 8px; border-bottom: 1px solid #eef2f5; vertical-align: middle; }',
+'.spx-cc .num, .spx-cc th.num { text-align: right; white-space: nowrap; }',
+'.spx-cc tr.spx-grp td { background: #f3f7fa; font-weight: 600; }',
+'.spx-cc tr.spx-tot td { border-top: 2px solid #94a3b8; font-weight: 600; }',
+'.spx-cc tr.spx-clic { cursor: pointer; } .spx-cc tr.spx-clic:hover td { background: #eaf3fb; }',
+'.spx-cc input { width: 100%; padding: 3px 6px; border: 1px solid #c9d6df; border-radius: 6px; font-size: 0.85rem; }',
+'.spx-cc input.num { text-align: right; }',
+'.spx-cc input:disabled { background: #f8fafc; color: #334155; border-color: #e2e8f0; }',
+'.spx-pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; background: #dbeafe; color: #1d4ed8; }',
+'.spx-pill.ok { background: #dcfce7; color: #15803d; } .spx-pill.off { background: #f1f5f9; color: #64748b; }',
+'.spx-pill.warn { background: #fef3c7; color: #92400e; }',
+'.spx-res { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 8px 0; }',
+'.spx-res div { border: 1px solid #e3e8ef; border-radius: 10px; padding: 8px 12px; background: #fff; }',
+'.spx-res small { display: block; font-size: 0.68rem; text-transform: uppercase; color: #64748b; letter-spacing: .05em; }',
+'.spx-res b { font-size: 1.1rem; } .spx-res .ok { color: #15803d; } .spx-res .mal { color: #b91c1c; }',
+'.spx-filtro { width: 100%; max-width: 420px; padding: 6px 10px; margin-bottom: 8px; border: 1px solid #c9d6df; border-radius: 8px; }',
+'.spx-ayuda { color: #475569; font-size: 0.85rem; margin: 4px 0 8px; }',
+'.spx-btn { padding: 4px 10px; border: 1px solid #0076ce; border-radius: 6px; background: #fff; color: #0076ce; cursor: pointer; }',
+'.spx-btn:hover { background: #0076ce; color: #fff; }',
+'.spx-pill.no { background: #fee2e2; color: #b91c1c; }',
+'.spx-clic-anular { color: #b91c1c; cursor: pointer; text-decoration: underline; }'))
+,p_step_template=>4073832297226169690
+,p_page_template_options=>'#DEFAULT#'
+,p_protection_level=>'C'
+,p_page_component_map=>'16'
+);
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(43000000000002699)
+,p_process_sequence=>1
+,p_process_point=>'BEFORE_HEADER'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Valida rol: Ajustes de cuenta'
+,p_static_id=>'valida-rol-ajustes'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta pagina.'');',
+'    end if;',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+);
+
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002686)
+,p_plug_name=>'Ajustes'
+,p_static_id=>'ajustes-pestanas'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>5
+,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'include_show_all', 'N',
+  'rds_mode', 'STANDARD',
+  'remember_selection', 'NO')).to_clob
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002687)
+,p_plug_name=>'Ajustes registrados'
+,p_static_id=>'ajustes-lista'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>10
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_emp  number := fn_clean_num(:F_EMPRESA_ACTIVA);',
+'    v_html clob;',
+'    v_n    pls_integer := 0;',
+'    v_nls  constant varchar2(40) := ''NLS_NUMERIC_CHARACTERS='' || chr(39) || '',.'' || chr(39);',
+'    function m(p number) return varchar2 is',
+'    begin',
+'        return to_char(nvl(p, 0), ''FM999G999G999G990D00'', v_nls);',
+'    end;',
+'begin',
+'    dbms_lob.createtemporary(v_html, true);',
+'    v_html := ''<table class="spx-cc"><thead><tr><th>N&uacute;mero</th><th>Fecha</th><th>De</th><th>Tercero</th>''',
+'        || ''<th>Documento</th><th class="num">Monto</th><th class="num">Bs</th><th>Motivo</th><th>Estado</th><th></th></tr></thead><tbody>'';',
+'    for x in (select a.id_ajuste, a.fecha, a.tipo, a.cod_moneda, a.monto, a.monto_bs, a.motivo, a.estado,',
+'                     case when a.tipo = ''C'' then c.razon_social else p.razon_social end tercero,',
+'                     case when a.tipo = ''C'' then f.folio_factura else k.folio_factura end doc',
+'                from ajustes_cuenta a',
+'                left join facturas f on f.id_factura = a.id_factura',
+'                left join clientes c on c.id_cliente = f.id_cliente',
+'                left join compras k on k.id_compra = a.id_compra',
+'                left join proveedores p on p.id_proveedor = k.id_proveedor',
+'               where a.id_empresa = v_emp',
+'               order by a.fecha desc, a.id_ajuste desc fetch first 200 rows only) loop',
+'        v_n := v_n + 1;',
+'        v_html := v_html || ''<tr><td>'' || pkg_ajustes.fn_numero(x.id_ajuste) || ''</td><td>'' || to_char(x.fecha, ''DD/MM/YYYY'')',
+'            || ''</td><td>'' || case x.tipo when ''C'' then ''Cliente'' else ''Proveedor'' end',
+'            || ''</td><td>'' || apex_escape.html(x.tercero) || ''</td><td>'' || apex_escape.html(x.doc)',
+'            || ''</td><td class="num">'' || m(x.monto) || '' '' || x.cod_moneda || ''</td><td class="num">'' || m(x.monto_bs)',
+'            || ''</td><td>'' || apex_escape.html(x.motivo) || ''</td><td><span class="spx-pill '' || case x.estado when ''ACTIVO'' then ''ok'' else ''no'' end',
+'            || ''">'' || case x.estado when ''ACTIVO'' then ''Activo'' else ''Anulado'' end || ''</span></td><td>'';',
+'        if x.estado = ''ACTIVO'' and fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'') then',
+'            v_html := v_html || ''<a class="spx-clic-anular" href="#" onclick="apex.message.confirm(''''Se anula el ajuste y el documento vuelve a su saldo anterior. &iquest;Continuar?'''', function (ok) { if (ok) {''',
+'                || '' apex.item(''''P62_ID_ANULAR'''').setValue('''''' || x.id_ajuste || ''''''); apex.submit(''''ANULAR''''); } }); return false;">Anular</a>'';',
+'        end if;',
+'        v_html := v_html || ''</td></tr>'';',
+'    end loop;',
+'    if v_n = 0 then',
+'        return ''<p class="spx-ayuda">Todav&iacute;a no hay ajustes en esta empresa.</p>'';',
+'    end if;',
+'    return v_html || ''</tbody></table>'';',
+'end;'))
+,p_lazy_loading=>false
+,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
+,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002689)
+,p_name=>'P62_ID_ANULAR'
+,p_item_sequence=>5
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002687)
+,p_display_as=>'NATIVE_HIDDEN'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'value_protected', 'N')).to_clob
+);
+
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002688)
+,p_plug_name=>'Nuevo ajuste'
+,p_static_id=>'ajustes-form'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>20
+,p_plug_item_display_point=>'ABOVE'
+,p_include_in_reg_disp_sel_yn=>'Y'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002690)
+,p_name=>'P62_FACTURA'
+,p_item_sequence=>10
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002688)
+,p_prompt=>unistr('Factura o nota de d\00E9bito del cliente')
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_lov=>'select f.folio_factura || '' - '' || c.razon_social || '' - saldo '' || to_char(fn_saldo_factura(f.id_factura), ''FM999G999G990D00'') || '' '' || f.cod_moneda as d, f.id_factura as r from facturas f join clientes c on c.id_cliente = f.id_cliente where f.id_empresa in (select fn_clean_num(:F_EMPRESA_ACTIVA) from dual) and f.tipo_documento in (''FAC'', ''ND'') and f.estado in (''TIMBRADA'', ''PARCIAL'', ''PAGADA'') order by f.fecha_emision desc, f.id_factura desc fetch first 300 rows only'
+,p_lov_display_null=>'YES'
+,p_lov_null_text=>'- Ninguna -'
+,p_cHeight=>1
+,p_colspan=>6
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002691)
+,p_name=>'P62_COMPRA'
+,p_item_sequence=>20
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002688)
+,p_prompt=>'Compra del proveedor'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_lov=>'select k.folio_factura || '' - '' || p.razon_social || '' - saldo '' || to_char(fn_saldo_compra(k.id_compra), ''FM999G999G990D00'') || '' '' || k.cod_moneda as d, k.id_compra as r from compras k join proveedores p on p.id_proveedor = k.id_proveedor where k.id_empresa in (select fn_clean_num(:F_EMPRESA_ACTIVA) from dual) and k.tipo_documento in (''FAC'', ''ND'') and k.estado in (''REGISTRADA'', ''PARCIAL'', ''PAGADA'') order by k.fecha_emision desc, k.id_compra desc fetch first 300 rows only'
+,p_lov_display_null=>'YES'
+,p_lov_null_text=>'- Ninguna -'
+,p_cHeight=>1
+,p_colspan=>6
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002692)
+,p_name=>'P62_SENTIDO'
+,p_item_sequence=>30
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002688)
+,p_prompt=>'El ajuste'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_item_default=>'BAJA'
+,p_lov=>'STATIC2:Baja lo que se debe;BAJA,Sube lo que se debe;SUBE'
+,p_lov_display_null=>'NO'
+,p_cHeight=>1
+,p_colspan=>3
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002693)
+,p_name=>'P62_MONTO'
+,p_item_sequence=>40
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002688)
+,p_prompt=>'Monto (en la moneda del documento)'
+,p_display_as=>'NATIVE_TEXT_FIELD'
+,p_cSize=>30
+,p_cMaxlength=>200
+,p_colspan=>3
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002694)
+,p_name=>'P62_FECHA'
+,p_item_sequence=>50
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002688)
+,p_prompt=>'Fecha'
+,p_display_as=>'NATIVE_DATE_PICKER_APEX'
+,p_item_default_type=>'SQL_QUERY'
+,p_item_default=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'select trunc(sysdate) from dual'))
+,p_colspan=>2
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'display_as', 'POPUP',
+  'max_date', 'NONE',
+  'min_date', 'NONE',
+  'multiple_months', 'N',
+  'show_time', 'N',
+  'use_defaults', 'Y')).to_clob
+,p_format_mask=>'DD/MM/YYYY'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002695)
+,p_name=>'P62_MOTIVO'
+,p_item_sequence=>60
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002688)
+,p_prompt=>'Motivo'
+,p_display_as=>'NATIVE_TEXT_FIELD'
+,p_cSize=>30
+,p_cMaxlength=>200
+,p_colspan=>6
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(43000000000002696)
+,p_button_sequence=>90
+,p_button_plug_id=>wwv_flow_imp.id(43000000000002688)
+,p_button_name=>'GUARDAR_AJUSTE'
+,p_button_action=>'SUBMIT'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'Y'
+,p_button_image_alt=>'Guardar ajuste'
+,p_icon_css_classes=>'fa-save'
+,p_grid_new_row=>'Y'
+);
+
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(43000000000002697)
+,p_process_sequence=>10
+,p_process_point=>'AFTER_SUBMIT'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Guardar ajuste'
+,p_static_id=>'guardar-ajuste'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_emp  number := fn_clean_num(:F_EMPRESA_ACTIVA);',
+'    v_f    number := nullif(fn_clean_num(:P62_FACTURA), 0);',
+'    v_c    number := nullif(fn_clean_num(:P62_COMPRA), 0);',
+'    v_id   number;',
+'    v_mon  number := fn_clean_num(:P62_MONTO);',
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta accion.'');',
+'    end if;',
+'    if v_f is not null and v_c is not null then',
+'        raise_application_error(-20251, ''Elige una factura o una compra, no las dos.'');',
+'    end if;',
+'    if v_f is null and v_c is null then',
+'        raise_application_error(-20251, ''Elige la factura del cliente o la compra del proveedor que se ajusta.'');',
+'    end if;',
+'    pkg_ajustes.prc_registrar(v_emp, case when v_f is not null then ''C'' else ''P'' end, nvl(v_f, v_c),',
+'        nvl(to_date(:P62_FECHA, ''DD/MM/YYYY''), trunc(sysdate)),',
+'        v_mon * case when :P62_SENTIDO = ''BAJA'' then -1 else 1 end, :P62_MOTIVO, :APP_USER, v_id);',
+'    for x in (select column_value n from table(sys.odcivarchar2list(''P62_FACTURA'', ''P62_COMPRA'', ''P62_MONTO'', ''P62_MOTIVO''))) loop',
+'        apex_util.set_session_state(x.n, null);',
+'    end loop;',
+'    apex_application.g_print_success_message := ''Ajuste '' || pkg_ajustes.fn_numero(v_id) || '' registrado.'';',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+,p_process_when_button_id=>wwv_flow_imp.id(43000000000002696)
+);
+
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(43000000000002698)
+,p_process_sequence=>20
+,p_process_point=>'AFTER_SUBMIT'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Anular ajuste'
+,p_static_id=>'anular-ajuste'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_id number := nullif(fn_clean_num(:P62_ID_ANULAR), 0);',
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,CONTABILIDAD,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta accion.'');',
+'    end if;',
+'    pkg_ajustes.prc_anular(v_id, :APP_USER);',
+'    apex_util.set_session_state(''P62_ID_ANULAR'', null);',
+'    apex_application.g_print_success_message := ''Ajuste anulado.'';',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+,p_process_when=>'ANULAR'
+,p_process_when_type=>'REQUEST_EQUALS_CONDITION'
 );
 
 end;

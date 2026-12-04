@@ -6,6 +6,7 @@
 --   saldo = total de la factura
 --         - notas de credito timbradas que la acreditan
 --         + notas de debito timbradas que la afectan
+--         + los ajustes de cuenta activos (V17; con su signo)
 --         - la suma de los cobros ACTIVOS (su equivalente en la moneda de la factura)
 --
 -- Devuelve 0 si la factura no existe o esta ANULADA. Puede devolver un numero
@@ -24,6 +25,7 @@ create or replace function fn_saldo_factura (
     v_estado  varchar2(20);
     v_notas   number;
     v_cobrado number;
+    v_ajustes number;
 begin
     if p_id_factura is null then
         return 0;
@@ -60,6 +62,11 @@ begin
      where r.id_factura = p_id_factura
        and r.estado = 'ACTIVO';
 
-    return round(v_total + v_notas - v_cobrado, 2);
+    -- ajustes de cuenta activos (V17): positivo sube lo que se debe, negativo lo baja
+    select nvl(sum(a.monto), 0) into v_ajustes
+      from ajustes_cuenta a
+     where a.id_factura = p_id_factura and a.estado = 'ACTIVO';
+
+    return round(v_total + v_notas + v_ajustes - v_cobrado, 2);
 end fn_saldo_factura;
 /

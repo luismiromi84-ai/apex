@@ -112,8 +112,8 @@ with oracledb.connect(user=d["DB_USER"], password=d["DB_PASSWORD"], dsn=CS) as c
         cur.execute(sql)
         return cur.fetchone()[0]
 
-    comprobar("la app tiene 63 paginas (2026-12-04: +61 saldos y antiguedad; 2026-12-01: +59 cobro de varias facturas; 2026-12-03: +60 movimientos de caja y banco)",
-              uno("select count(*) from apex_application_pages where application_id = 100") == 63)
+    comprobar("la app tiene 64 paginas (2026-12-04: +62 ajustes de cuenta; 2026-12-04: +61 saldos y antiguedad; 2026-12-01: +59 cobro de varias facturas; 2026-12-03: +60 movimientos de caja y banco)",
+              uno("select count(*) from apex_application_pages where application_id = 100") == 64)
 
     cur.execute("""select source_type, source_type_code
                    from apex_application_page_regions
@@ -129,10 +129,10 @@ with oracledb.connect(user=d["DB_USER"], password=d["DB_PASSWORD"], dsn=CS) as c
     comprobar("la pagina 15 es publica", requiere_auth == "No", f"({proteccion})")
     comprobar("la pagina 15 usa la plantilla Blank", plantilla == "Blank", f"({plantilla})")
 
-    comprobar("siguen las 55 guardas de rol (2026-12-04: +1 saldos y antiguedad; +1: movimientos de caja y banco)",
+    comprobar("siguen las 56 guardas de rol (2026-12-04: +1 ajustes de cuenta; 2026-12-04: +1 saldos y antiguedad; +1: movimientos de caja y banco)",
               uno("""select count(*) from apex_application_page_proc
                      where application_id = 100
-                       and upper(process_name) like 'VALIDA ROL%'""") == 55)
+                       and upper(process_name) like 'VALIDA ROL%'""") == 56)
     comprobar("siguen las 8 guardas de propiedad de documento",
               uno("""select count(*) from apex_application_page_proc
                      where application_id = 100

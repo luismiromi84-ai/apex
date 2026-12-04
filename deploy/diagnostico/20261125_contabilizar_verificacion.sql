@@ -115,6 +115,9 @@ begin
              where f.id_empresa = e.id_empresa and trunc(f.fecha_emision) <= v_fin
                and f.tipo_documento in ('FAC', 'ND', 'NC') and f.estado <> 'PENDIENTE'
                and not (f.estado = 'ANULADA' and f.nro_control is null);
+            -- los ajustes de cuenta de clientes (V17) suben o bajan lo que se debe
+            select v_a + nvl(sum(x.monto_bs), 0) into v_a from ajustes_cuenta x
+             where x.id_empresa = e.id_empresa and x.tipo = 'C' and x.estado = 'ACTIVO' and trunc(x.fecha) <= v_fin;
             select nvl(sum(round(r.monto_factura * nvl(nullif(f.tipo_cambio, 0), 1), 2)), 0) into v_b
               from recibos r join facturas f on f.id_factura = r.id_factura
              where r.id_empresa = e.id_empresa and r.estado = 'ACTIVO' and trunc(r.fecha_cobro) <= v_fin;

@@ -5,7 +5,7 @@
 -- (2026-11-21). Es la base de fn_saldo_compra y la unica formula del sistema:
 --
 --   importe = total + IGTF_BS/tc - RETENCION_IVA_BS/tc - RETENCION_ISLR_BS/tc
---             + notas de debito - notas de credito
+--             + notas de debito - notas de credito + ajustes de cuenta activos (V17)
 --
 -- Las tres cantidades en bolivares (IGTF y las dos retenciones) son FOTOGRAFIAS
 -- guardadas en la compra: aqui NO se recalculan ni se consulta la configuracion
@@ -34,6 +34,7 @@ create or replace function fn_importe_compra (
     v_riva    number;
     v_rislr   number;
     v_notas   number;
+    v_ajustes number;
 begin
     if p_id_compra is null then
         return 0;
@@ -62,7 +63,11 @@ begin
        and n.tipo_documento in ('NC', 'ND')
        and n.estado = 'REGISTRADA';
 
-    return round(v_total + v_notas
+    -- ajustes de cuenta activos (V17), en la moneda de la compra: positivo sube lo que se debe, negativo lo baja
+    select nvl(sum(a.monto), 0) into v_ajustes from ajustes_cuenta a
+     where a.id_compra = p_id_compra and a.estado = 'ACTIVO';
+
+    return round(v_total + v_notas + v_ajustes
                  + v_igtf / v_tc - v_riva / v_tc - v_rislr / v_tc, 2);
 end fn_importe_compra;
 /
