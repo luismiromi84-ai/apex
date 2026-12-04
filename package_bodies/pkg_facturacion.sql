@@ -773,6 +773,39 @@ create or replace PACKAGE BODY pkg_facturacion AS
             END IF;
         END;
 
+        -- Credito del cliente (V16, 2026-12-04): con control «bloquear» (B) y limite, una factura o nota de debito
+        -- que lo haga pasar de su limite no se emite. Con control «aviso» (A) se emite y la pantalla avisa
+        -- (fn_aviso_credito). El credito en uso no cuenta el documento que se esta procesando (es PENDIENTE).
+        DECLARE
+            v_cli   clientes.id_cliente%TYPE;
+            v_nom   clientes.razon_social%TYPE;
+            v_lim   clientes.limite_credito%TYPE;
+            v_nuevo NUMBER;
+            v_uso   NUMBER;
+            FUNCTION n(x NUMBER) RETURN VARCHAR2 IS
+            BEGIN
+                RETURN TO_CHAR(x, 'FM999G999G999G990D00', 'NLS_NUMERIC_CHARACTERS='',.''');
+            END;
+        BEGIN
+            SELECT c.id_cliente, c.razon_social, c.limite_credito,
+                   ROUND(NVL(f.monto_total, 0) * NVL(NULLIF(f.tipo_cambio, 0), 1), 2)
+              INTO v_cli, v_nom, v_lim, v_nuevo
+              FROM facturas f JOIN clientes c ON c.id_cliente = f.id_cliente
+             WHERE f.id_factura = v_id_factura AND f.estado = 'PENDIENTE'
+               AND f.tipo_documento IN ('FAC', 'ND')
+               AND NVL(c.control_credito, 'N') = 'B' AND c.limite_credito IS NOT NULL;
+            v_uso := fn_credito_usado_cliente(v_cli);
+            IF v_uso + v_nuevo > v_lim THEN
+                raise_application_error(-20240,
+                    'El cliente ' || v_nom || ' superaria su limite de credito: limite ' || n(v_lim)
+                    || ' Bs, debe ' || n(v_uso) || ' Bs y este documento es de ' || n(v_nuevo)
+                    || ' Bs. Cobra lo pendiente, sube el limite en su ficha o cambia el control a aviso.');
+            END IF;
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                NULL;   -- sin control de credito, sin limite o no es un documento por procesar
+        END;
+
         -- N de control (2026-12-01): se asigna al EMITIR, no al guardar el borrador. Si el
         -- borrador ya lo trae (tecleado, o guardado antes de este cambio) se conserva. Sin
         -- rango de la providencia (Mexico) fn_asignar_control devuelve NULL y no se numera.

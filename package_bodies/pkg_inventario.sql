@@ -78,6 +78,7 @@ create or replace package body pkg_inventario as
         v_tipo_art varchar2(20);
         v_fecha    date := nvl(p_fecha, trunc(sysdate));
         v_tasa     number;
+        v_tasa_ref number;   -- tasa con que se valora la referencia en divisa (V16 fix 2026-12-04)
         v_moneda   varchar2(10);
         v_num      varchar2(20);
 
@@ -112,6 +113,12 @@ create or replace package body pkg_inventario as
 
         v_signo  := fn_signo(v_tipo);
         v_tasa   := p_tasa;
+        -- Un documento en bolivares guarda tasa 1: la referencia en divisa NO puede valorarse a 1 (quedaba en
+        -- bolivares y las salidas la llevaban a negativo). Se usa el USD vigente a la fecha del movimiento.
+        v_tasa_ref := v_tasa;
+        if v_tasa = 1 then
+            v_tasa_ref := nvl(fn_tasa_ves(v_fecha, 'USD'), 1);
+        end if;
         v_moneda := upper(nvl(p_moneda, 'VES'));
 
         -- El articulo tiene que ser de la empresa del movimiento y no un servicio.
@@ -173,7 +180,7 @@ create or replace package body pkg_inventario as
             ------------------------------------------------------------ entrada
             v_unit      := nvl(p_costo_unit_bs, v_cpp);
             v_total     := round(p_cantidad * v_unit, 2);
-            v_total_ref := round(v_total / v_tasa, 2);
+            v_total_ref := round(v_total / v_tasa_ref, 2);
 
             v_cant_n := v_cant + p_cantidad;
             v_val_n  := v_val + v_total;
@@ -187,7 +194,7 @@ create or replace package body pkg_inventario as
                 -- (lo que costo reponer lo ya vendido). El CPP no puede irse a 0 o
                 -- la siguiente venta saldria a costo cero para siempre.
                 v_cpp_n     := v_unit;
-                v_cpp_ref_n := round(v_unit / v_tasa, 6);
+                v_cpp_ref_n := round(v_unit / v_tasa_ref, 6);
             else
                 v_cpp_n     := 0;
                 v_cpp_ref_n := 0;
@@ -201,7 +208,7 @@ create or replace package body pkg_inventario as
                 -- Agota el saldo: se lleva TODO el valor y el saldo queda en cero
                 -- exacto (si se multiplicara, quedarian centimos colgando).
                 v_total     := v_val;
-                v_total_ref := round(v_val / v_tasa, 2);
+                v_total_ref := v_ref;   -- se lleva toda la referencia
                 v_cant_n    := 0;
                 v_val_n     := 0;
                 v_ref_n     := 0;
@@ -209,7 +216,9 @@ create or replace package body pkg_inventario as
                 v_cpp_ref_n := 0;
             else
                 v_total     := round(p_cantidad * v_unit, 2);
-                v_total_ref := round(v_total / v_tasa, 2);
+                -- sin costo impuesto la salida lleva la referencia al CPP en divisa (no se mueve con la tasa del dia)
+                v_total_ref := case when p_costo_unit_bs is null then round(p_cantidad * v_cpp_ref, 2)
+                                    else round(v_total / v_tasa_ref, 2) end;
                 v_cant_n    := v_cant - p_cantidad;
                 v_val_n     := v_val - v_total;
                 v_ref_n     := v_ref - v_total_ref;
@@ -247,7 +256,7 @@ create or replace package body pkg_inventario as
         values (
             p_id_empresa, v_num, p_id_producto, v_fecha,
             v_tipo, p_cantidad, v_unit, v_total, v_tasa,
-            v_moneda, round(v_unit / v_tasa, 6), v_total_ref, upper(trim(p_doc_tipo)), p_id_doc,
+            v_moneda, round(v_unit / v_tasa_ref, 6), v_total_ref, upper(trim(p_doc_tipo)), p_id_doc,
             p_id_detalle, p_motivo, p_usuario)
         returning id_movimiento into p_id_movimiento;
 

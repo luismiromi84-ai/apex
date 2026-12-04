@@ -5,7 +5,7 @@
 -- Venezuela, dentro de una transaccion que se revierte al final (no deja nada):
 --   L1 el lote no da errores (facturas, notas, cobros, compras, retenciones, pagos, kardex)
 --   L2 todo asiento automatico queda CONFIRMADO y cuadrado
---   L3 el saldo de cuentas por cobrar = facturas y notas de debito procesadas - notas de credito
+--   L3 el saldo (automatico) de cuentas por cobrar = facturas y notas de debito procesadas - notas de credito
 --      - lo aplicado por los cobros activos (todo a la tasa de cada factura)
 --   L4 el saldo de inventario = el valor del kardex (las entradas de compra, por la compra)
 --   L5 el balance de comprobacion cuadra
@@ -73,12 +73,14 @@ declare
         v_out(v_out.count) := p_info || substr(p, 1, 990);
     end anota;
 
-    function saldo(p_emp number, p_concepto varchar2) return number is
+    -- p_solo_auto = 'S': ignora los asientos manuales (el usuario puede haber cargado alguno a mano)
+    function saldo(p_emp number, p_concepto varchar2, p_solo_auto varchar2 default 'N') return number is
         v number;
     begin
         select nvl(sum(d.debe - d.haber), 0) into v
           from ctb_asiento_det d join ctb_asientos a on a.id_asiento = d.id_asiento
          where a.id_empresa = p_emp and a.estado in ('CONFIRMADO', 'REVERSADO') and a.fecha <= v_fin
+           and (p_solo_auto <> 'S' or a.origen = 'AUTOMATICO')
            and d.id_cuenta_ctb = pkg_contabilidad.fn_cuenta(p_emp, p_concepto);
         return v;
     end saldo;
@@ -116,8 +118,8 @@ begin
             select nvl(sum(round(r.monto_factura * nvl(nullif(f.tipo_cambio, 0), 1), 2)), 0) into v_b
               from recibos r join facturas f on f.id_factura = r.id_factura
              where r.id_empresa = e.id_empresa and r.estado = 'ACTIVO' and trunc(r.fecha_cobro) <= v_fin;
-            if v_aut > 0 and abs(saldo(e.id_empresa, 'CXC') - (v_a - v_b)) > 0.01 then
-                anota('L3 empresa ' || e.id_empresa || ': cuentas por cobrar ' || saldo(e.id_empresa, 'CXC')
+            if v_aut > 0 and abs(saldo(e.id_empresa, 'CXC', 'S') - (v_a - v_b)) > 0.01 then
+                anota('L3 empresa ' || e.id_empresa || ': cuentas por cobrar ' || saldo(e.id_empresa, 'CXC', 'S')
                       || ', esperado ' || (v_a - v_b));
             end if;
             -- L4

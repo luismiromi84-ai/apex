@@ -5,7 +5,10 @@
 --
 --   V1  saldo.cantidad = suma de movimientos con su signo   (tolerancia 0,01)
 --   V2  saldo.valor_bs = suma de costos con su signo        (tolerancia 0,01)
---   V3  la doble valoracion cuadra: ref = round(bs / tasa, 2)
+--   V3  la doble valoracion de las ENTRADAS cuadra: ref = round(bs / tasa, 2); con tasa 1 (documento en bolivares)
+--       la tasa es el USD vigente a la fecha (2026-12-04: antes quedaba valorada a 1). Las salidas llevan la
+--       referencia al CPP en divisa, por eso no se comparan con bs / tasa
+--   V4  saldo.valor_ref = suma de la referencia de los movimientos con su signo
 --   V4  ningun movimiento con cantidad <= 0
 --   V5  ninguna reversa apunta a una reversa, y una salida/entrada no se
 --       revierte dos veces
@@ -89,8 +92,21 @@ begin
         ------------------------------------------------------------------ V3
         select count(*) into v_n
           from kardex_mov
-         where abs(nvl(costo_total_ref, 0) - round(costo_total_bs / nullif(tasa_cambio, 0), 2)) > 0.01;
+         where pkg_inventario.fn_signo(tipo_movimiento) > 0
+           and abs(nvl(costo_total_ref, 0) - round(costo_total_bs / nullif(
+                 case when tasa_cambio = 1 then nvl(fn_tasa_ves(fecha_movimiento, 'USD'), 1) else tasa_cambio end, 0), 2)) > 0.01;
         espera_num('V3 doble valoracion', v_n, 0);
+
+        ------------------------------------------------------------------ V4
+        select count(*) into v_n
+          from (select m.id_empresa, m.id_producto_servicio,
+                       sum(m.costo_total_ref * pkg_inventario.fn_signo(m.tipo_movimiento)) ref
+                  from kardex_mov m
+                 group by m.id_empresa, m.id_producto_servicio) x
+          join kardex_saldo s on s.id_empresa = x.id_empresa
+                             and s.id_producto_servicio = x.id_producto_servicio
+         where abs(nvl(s.valor_ref, 0) - x.ref) > 0.05;
+        espera_num('V4 valor en divisa del saldo = suma de la referencia', v_n, 0);
 
         ------------------------------------------------------------------ V4
         select count(*) into v_n from kardex_mov where cantidad is null or cantidad <= 0;

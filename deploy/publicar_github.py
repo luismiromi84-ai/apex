@@ -43,6 +43,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import sys
 import tempfile
 import urllib.error
@@ -224,7 +225,16 @@ def main():
     git("init", "-q", cwd=tmp)
     git("remote", "add", "origin", URL, cwd=tmp)
     print("bajando %s..." % args.base)
-    git("fetch", "-q", "origin", args.base, cwd=tmp)
+    # la descarga del paquete se corta a veces («Connection was reset», 2026-12-04): hasta 4 intentos, con HTTP/1.1
+    # y una pausa creciente entre ellos; si siguen fallando, se avisa con el error de git
+    for intento in range(1, 5):
+        r = git("-c", "http.version=HTTP/1.1", "fetch", "-q", "origin", args.base, cwd=tmp, check=False)
+        if r.returncode == 0:
+            break
+        print("  intento %d fallo (%s)" % (intento, (r.stderr or "").strip().splitlines()[-1:] or ""))
+        time.sleep(5 * intento)
+    else:
+        raise SystemExit("git fetch fallo 4 veces: %s %s" % (r.stdout, r.stderr))
     git("reset", "-q", "--hard", "FETCH_HEAD", cwd=tmp)
 
     # Dejar el arbol temporal EXACTAMENTE como el HEAD local, sin .md.

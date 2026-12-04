@@ -72,6 +72,15 @@ hoy. Si una regla cambia en el código, se cambia aquí en el mismo commit.
    Es solo una propuesta: se puede corregir. El concepto de la ficha es el **sugerido**: en la fila del
    cobro se puede elegir otro (un cliente puede retener varios) y el monto se recalcula con ese concepto.
    El comprobante lo escribe el usuario.
+4c. **Crédito del cliente (V16a, 2026-12-04):** la ficha del cliente lleva **días de crédito** (0–365),
+   **límite de crédito** en bolívares (vacío = sin límite) y **control del límite**: *Sin control*, *Solo
+   avisar* o *Bloquear*. En una factura **nueva**, al elegir un cliente con días de crédito la **condición
+   de pago** se propone sola (si existe una condición con esos días) y el vencimiento se calcula; un
+   cliente sin días no cambia la condición ya elegida. **Crédito en uso** = lo que debe en bolívares
+   (facturas y notas de débito procesadas, cada una a la tasa de su documento, con las notas de crédito ya
+   restadas) **menos su saldo a favor**; nunca es negativo y un borrador no cuenta. Al **procesar** una
+   factura que haría pasar el crédito en uso del límite: con *Solo avisar* se procesa y se muestra un
+   aviso; con *Bloquear* no se procesa (error -20240). Con límite vacío o *Sin control* no se vigila.
 5. **Retención de IVA del cliente:** si es agente de retención, la factura retiene el **75 %** del IVA
    (porcentaje configurable por cliente, 0–100).
 6. **SPE (Sujeto Pasivo Especial):** solo una empresa SPE causa IGTF; se marca en la empresa.
@@ -349,6 +358,20 @@ Lo que mueve el saldo de una caja o un banco y no es un cobro ni un pago a prove
    `INTERESES_BANCARIOS_GASTO` e `INTERESES_BANCARIOS_INGRESO` (Venezuela; México debe asignarlos).
 6. Los montos se escriben como se prefiera (`50.5` o `50,5`): al salir del campo quedan en el formato
    del país.
+
+## 11 quinquies. Saldos y antigüedad (V7, 2026-12-04)
+
+Se consulta en **Reportes › Saldos y antigüedad**; la ven ADMIN, GERENCIA, FACTURACION, CONTABILIDAD, CONSULTA y
+PRUEBA, y solo de las empresas del usuario. Solo lee: no cambia nada.
+
+1. **Por cobrar:** facturas y notas de débito **procesadas** (timbradas o parciales) con saldo; **por pagar:**
+   compras registradas o parciales con saldo. Un borrador no cuenta.
+2. El **saldo** es el actual del documento (`FN_SALDO_FACTURA` / `FN_SALDO_COMPRA`, ya con notas y cobros o pagos);
+   se muestra en **bolívares a la tasa del documento**.
+3. **Tramos** por días vencidos a la fecha de corte («Al», hoy por defecto): *por vencer*, 1-30, 31-60, 61-90 y
+   más de 90. El vencimiento es el del documento (o su emisión si no lo tiene). Solo entran los emitidos hasta el corte.
+4. El **estado de cuenta** de un cliente o proveedor lista sus documentos con saldo (emisión, vencimiento, días de
+   atraso, moneda, saldo y saldo en Bs) y el total pendiente; se imprime con el botón **Imprimir**.
 
 ## 12. Impuestos
 

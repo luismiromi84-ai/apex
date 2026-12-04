@@ -173,7 +173,7 @@ try:
     time.sleep(2)
     pest = str(nav.js('[...document.querySelectorAll(".apex-rds a")].map(function(a){return a.innerText.trim();}).join("|")'))
     ok("A0 la 57 tiene pestanas: comprobantes y comprobante anual (ARC)",
-       "ARC" in pest and "Comprobantes" in pest and pest.startswith("Mostrar todo") and len(pest.split("|")) == 3, pest)
+       "ARC" in pest and "Comprobantes" in pest and pest.startswith("Comprobantes") and len(pest.split("|")) == 2, pest)
     nav.js('[...document.querySelectorAll(".apex-rds a")].find(function(a){return /ARC/.test(a.innerText);}).click()')
     time.sleep(1)
     nav.js('(function(){apex.item("P57_ARC_PROVEEDOR").setValue("%d"); apex.item("P57_ARC_ANIO").setValue("%d");'
