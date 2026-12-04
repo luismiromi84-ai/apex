@@ -6,7 +6,7 @@
 --   C1  una compra con 2 lineas de producto deja 2 movimientos ENTRADA_COMPRA
 --       y el saldo con las cantidades y el valor de las lineas (sin IVA)
 --   C1b una linea de SERVICIO en la misma compra no genera movimiento ni saldo
---   C2  la doble valoracion del movimiento cuadra (ref = bs / tasa)
+--   C2  la doble valoracion del movimiento cuadra (ref = bs / tasa; con tasa 1, el USD vigente a la fecha)
 --   C3  registrar la compra dos veces no duplica (la segunda ni llega)
 --
 -- Todo dentro de un savepoint: rollback al final (no consume correlativos
@@ -116,7 +116,8 @@ begin
     espera_num('C1b el servicio no tiene saldo', v_n, 0);
 
     ---------------------------------------------------------------- C2
-    for r in (select costo_total_bs, costo_total_ref, tasa_cambio
+    for r in (select costo_total_bs, costo_total_ref,
+                     case when tasa_cambio = 1 then nvl(fn_tasa_ves(fecha_movimiento, 'USD'), 1) else tasa_cambio end tasa_cambio
                 from kardex_mov where doc_tipo = 'COMPRA' and id_doc = v_compra)
     loop
         if abs(r.costo_total_ref - round(r.costo_total_bs / r.tasa_cambio, 2)) > 0.01 then

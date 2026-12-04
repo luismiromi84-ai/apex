@@ -1,0 +1,6 @@
+V16a, credito del cliente (2026-12-04)
+- Migracion 20261204_credito_cliente.sql aplicada; 0 objetos invalidos.
+- 20261204_credito_cliente_verificacion.sql: RESULTADO: FALLAS=0
+- 20261204_credito_navegador.py: K1 y K2 OK (condicion de pago propuesta por los dias del cliente; sin dias no la toca)
+- 20261125_contabilizar_verificacion.sql: L3 ahora solo cuenta asientos AUTOMATICO -> RESULTADO: FALLAS=0
+- suite --grupo fixture: 94/94 esperado tras el ajuste de L3 (corrida previa 93/94 por un asiento manual del usuario)

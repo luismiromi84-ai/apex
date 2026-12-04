@@ -139,6 +139,8 @@ prompt    prc_auth_registrar va antes porque fn_autenticar_usuario lo llama.
 @@../funciones/fn_imprimir_arc.sql
 -- Recibo de cobro en papel (lo usa la region de la pagina 35).
 @@../funciones/fn_saldo_favor_cliente.sql
+@@../funciones/fn_credito_usado_cliente.sql
+@@../funciones/fn_aviso_credito.sql
 @@../funciones/fn_imprimir_cobro.sql
 @@../funciones/fn_imprimir_recibo.sql
 -- Comprobante de pago a proveedor (pagina 38, 2026-11-22).
@@ -174,6 +176,8 @@ prompt ============================================================
 @@../package/pkg_compras.sql
 @@../package/pkg_compra_detalle.sql
 @@../package/pkg_inventario.sql
+@@../package/pkg_reportes_saldos.sql
+@@../package/pkg_ia_consultas.sql
 -- Cobros (2026-11-17)
 @@../package/pkg_cobros.sql
 @@../package/pkg_pagos.sql

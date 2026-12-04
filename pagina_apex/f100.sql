@@ -1160,6 +1160,20 @@ wwv_flow_imp_shared.create_list_item(
 ,p_list_item_current_for_pages=>'17'
 );
 wwv_flow_imp_shared.create_list_item(
+ p_id=>wwv_flow_imp.id(43000000000002685)
+,p_list_item_display_sequence=>15
+,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002463)
+,p_list_item_link_text=>unistr('Saldos y antig\00FCedad')
+,p_static_id=>'reportes-saldos'
+,p_list_item_link_target=>'f?p=&APP_ID.:61:&APP_SESSION.::&DEBUG.:::'
+,p_list_item_icon=>'fa-hourglass-half'
+,p_list_item_disp_cond_type=>'EXPRESSION'
+,p_list_item_disp_condition=>'fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,CONTABILIDAD,CONSULTA,PRUEBA'')'
+,p_list_item_disp_condition2=>'PLSQL'
+,p_list_item_current_type=>'COLON_DELIMITED_PAGE_LIST'
+,p_list_item_current_for_pages=>'61'
+);
+wwv_flow_imp_shared.create_list_item(
  p_id=>wwv_flow_imp.id(4300000000002465)
 ,p_list_item_display_sequence=>20
 ,p_parent_list_item_id=>wwv_flow_imp.id(4300000000002463)
@@ -16323,6 +16337,7 @@ wwv_flow_imp_page.create_page_plug(
 '    t(''Plan de cuentas'', ''fa-sitemap'', ''Cuentas y conceptos'', 50, ''ADMIN,GERENCIA,CONTABILIDAD,CONSULTA,PRUEBA'');',
 '    grupo(''Contabilidad'', ''fa-book'');',
 '    t(''Documentos'', ''fa-file-text'', ''Ventas, compras y presupuestos del per&iacute;odo'', 17, ''ADMIN,GERENCIA,FACTURACION,CONSULTA,PRUEBA'');',
+'    t(''Saldos y antig&uuml;edad'', ''fa-hourglass-half'', ''Por cobrar y por pagar por vencimiento'', 61, ''ADMIN,GERENCIA,FACTURACION,CONTABILIDAD,CONSULTA,PRUEBA'');',
 '    t(''Panel general'', ''fa-bar-chart'', ''Indicadores y gr&aacute;ficos'', 13, ''ADMIN,GERENCIA,VENTAS,FACTURACION,CONTABILIDAD,ALMACEN,CONSULTA,PRUEBA'');',
 '    grupo(''Reportes'', ''fa-bar-chart'');',
 '    t(''Administraci&oacute;n'', ''fa-cog'', ''Empresa, datos fiscales y logo'', 19, ''ADMIN,GERENCIA,PRUEBA'');',
@@ -22019,7 +22034,7 @@ wwv_flow_imp_page.create_page_process(
 '        :APP_USER);',
 '',
 unistr('    v_tit := case upper(nvl(v_tipo, ''FAC'')) when ''NC'' then ''La nota de cr\00E9dito '' when ''ND'' then ''La nota de d\00E9bito '' else ''La factura '' end;'),
-unistr('    apex_application.g_print_success_message := v_tit || v_folio || '' qued\00F3 procesada.'';'),
+unistr('    apex_application.g_print_success_message := v_tit || v_folio || '' qued\00F3 procesada.'' || fn_aviso_credito(:P8_ID_FACTURAS);'),
 '',
 'EXCEPTION',
 '    WHEN OTHERS THEN',
@@ -23743,6 +23758,58 @@ wwv_flow_imp_page.create_page_da_action(
 ,p_affected_elements=>'P9_FORMA_PAGO'
 ,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
   'maintain_pagination', 'N')).to_clob
+);
+wwv_flow_imp_page.create_page_da_event(
+ p_id=>wwv_flow_imp.id(43000000000002668)
+,p_name=>'CONDICION_DEL_CLIENTE'
+,p_static_id=>'condicion-del-cliente'
+,p_event_sequence=>80
+,p_triggering_element_type=>'ITEM'
+,p_triggering_element=>'P9_ID_CLIENTE'
+,p_bind_type=>'bind'
+,p_execution_type=>'IMMEDIATE'
+,p_bind_event_type=>'change'
+);
+wwv_flow_imp_page.create_page_da_action(
+ p_id=>wwv_flow_imp.id(43000000000002669)
+,p_event_id=>wwv_flow_imp.id(43000000000002668)
+,p_event_result=>'TRUE'
+,p_action_sequence=>10
+,p_execute_on_page_init=>'N'
+,p_name=>'CONDICION_DEL_CLIENTE'
+,p_static_id=>'condicion-del-cliente-accion'
+,p_action=>'NATIVE_EXECUTE_PLSQL_CODE'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'items_to_return', 'P9_CONDICION_PAGO',
+  'items_to_submit', 'P9_ID_CLIENTE,P9_ID_FACTURA,P9_CONDICION_PAGO',
+  'language', 'PLSQL',
+  'plsql_code', wwv_flow_string.join(wwv_flow_t_varchar2(
+    'DECLARE',
+    '    v_dias NUMBER;',
+    '    v_cond NUMBER;',
+    'BEGIN',
+    '    -- V16 (2026-12-04): en una factura NUEVA, la condicion de pago se propone segun los dias de credito',
+    '    -- del cliente (solo si tiene dias y hay una condicion con esos dias); el cambio dispara el calculo',
+    '    -- del vencimiento y de la forma de pago de siempre.',
+    '    IF NULLIF(fn_clean_num(:P9_ID_FACTURA), 0) IS NOT NULL THEN',
+    '        RETURN;',
+    '    END IF;',
+    '    SELECT NVL(dias_credito, 0) INTO v_dias FROM clientes',
+    '     WHERE id_cliente = fn_clean_num(:P9_ID_CLIENTE);',
+    '    IF v_dias > 0 THEN',
+    '        SELECT MIN(id_condicion_pago) INTO v_cond FROM condicion_pago',
+    '         WHERE activo = ''Y'' AND dias_credito = v_dias;',
+    '        IF v_cond IS NOT NULL THEN',
+    '            :P9_CONDICION_PAGO := v_cond;',
+    '        END IF;',
+    '    END IF;',
+    'EXCEPTION',
+    '    WHEN NO_DATA_FOUND THEN',
+    '        NULL;',
+    'END;')),
+  'show_processing', 'N',
+  'suppress_change_event', 'N')).to_clob
+,p_wait_for_result=>'Y'
 );
 wwv_flow_imp_page.create_page_da_event(
  p_id=>wwv_flow_imp.id(18564965053054503)
@@ -33414,6 +33481,72 @@ wwv_flow_imp_page.create_page_item(
 ,p_help_text=>'El concepto (y su tarifa) con que este cliente retiene el ISLR.'
 );
 wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002670)
+,p_name=>'P21_DIAS_CREDITO'
+,p_item_sequence=>111
+,p_item_plug_id=>wwv_flow_imp.id(43000000000000520)
+,p_prompt=>unistr('D\00EDas de cr\00E9dito')
+,p_item_default=>'0'
+,p_display_as=>'NATIVE_TEXT_FIELD'
+,p_cSize=>20
+,p_colspan=>4
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_cMaxlength=>20
+,p_help_text=>unistr('Los d\00EDas de cr\00E9dito con que se le factura. Al elegirlo en una factura nueva, la condici\00F3n de pago y el vencimiento se proponen solos (si hay una condici\00F3n con esos d\00EDas).')
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002671)
+,p_name=>'P21_LIMITE_CREDITO'
+,p_item_sequence=>112
+,p_item_plug_id=>wwv_flow_imp.id(43000000000000520)
+,p_prompt=>unistr('L\00EDmite de cr\00E9dito (Bs)')
+,p_display_as=>'NATIVE_TEXT_FIELD'
+,p_cSize=>20
+,p_colspan=>4
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_cMaxlength=>20
+,p_help_text=>unistr('Lo m\00E1ximo que puede deber, en bol\00EDvares. Vac\00EDo = sin l\00EDmite.')
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002672)
+,p_name=>'P21_CONTROL_CREDITO'
+,p_item_sequence=>113
+,p_item_plug_id=>wwv_flow_imp.id(43000000000000520)
+,p_prompt=>unistr('Control del l\00EDmite')
+,p_item_default=>'N'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_lov=>unistr('STATIC2:Sin control;N,Solo avisar;A,Bloquear;B')
+,p_lov_display_null=>'NO'
+,p_cHeight=>1
+,p_colspan=>4
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_help_text=>unistr('Sin control: no se vigila. Solo avisar: se emite la factura y se avisa. Bloquear: no se emite una factura que lo haga pasar de su l\00EDmite.')
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002673)
+,p_name=>'P21_CREDITO_USADO'
+,p_item_sequence=>114
+,p_item_plug_id=>wwv_flow_imp.id(43000000000000520)
+,p_prompt=>unistr('Cr\00E9dito en uso (Bs)')
+,p_display_as=>'NATIVE_DISPLAY_ONLY'
+,p_colspan=>6
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'based_on', 'VALUE',
+  'format', 'PLAIN',
+  'send_on_page_submit', 'N',
+  'show_line_breaks', 'Y')).to_clob
+,p_help_text=>unistr('Lo que debe hoy (facturas procesadas pendientes de cobro) menos su saldo a favor.')
+);
+wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(43000000000000654)
 ,p_name=>'P21_PORCENTAJE_RETENCION'
 ,p_data_type=>'NUMBER'
@@ -33522,6 +33655,12 @@ wwv_flow_imp_page.create_page_process(
 '    apex_util.set_session_state(''P21_CONTRIBUYENTE_IVA'', nvl(v_row.contribuyente_iva, ''S''));',
 '    apex_util.set_session_state(''P21_RETIENE_ISLR'', nvl(v_row.retiene_islr, ''N''));',
 '    apex_util.set_session_state(''P21_ID_CONCEPTO_ISLR'', to_char(v_row.id_concepto_islr));',
+'    apex_util.set_session_state(''P21_DIAS_CREDITO'', to_char(nvl(v_row.dias_credito, 0)));',
+'    apex_util.set_session_state(''P21_LIMITE_CREDITO'', case when v_row.limite_credito is null then null',
+'        else to_char(v_row.limite_credito, ''FM999G999G999G990D00'') end);',
+'    apex_util.set_session_state(''P21_CONTROL_CREDITO'', nvl(v_row.control_credito, ''N''));',
+'    apex_util.set_session_state(''P21_CREDITO_USADO'', to_char(fn_credito_usado_cliente(v_row.id_cliente),',
+'        ''FM999G999G999G990D00''));',
 'end;'))
 ,p_process_clob_language=>'PLSQL'
 ,p_internal_uid=>43000000000000534
@@ -33548,6 +33687,9 @@ wwv_flow_imp_page.create_page_process(
 '    v_contrib varchar2(1) := case when nvl(:P21_CONTRIBUYENTE_IVA, ''S'') = ''N'' then ''N'' else ''S'' end;',
 '    v_islr    varchar2(1) := case when nvl(:P21_RETIENE_ISLR, ''N'') = ''S'' then ''S'' else ''N'' end;',
 '    v_concep  number := case when nvl(:P21_RETIENE_ISLR, ''N'') = ''S'' then nullif(fn_clean_num(:P21_ID_CONCEPTO_ISLR), 0) end;',
+'    v_dias    number := nvl(fn_clean_num(:P21_DIAS_CREDITO), 0);',
+'    v_limite  number := case when trim(nvl(:P21_LIMITE_CREDITO, '''')) is null then null else fn_clean_num(:P21_LIMITE_CREDITO) end;',
+'    v_ctl     varchar2(1) := case when nvl(:P21_CONTROL_CREDITO, ''N'') in (''A'', ''B'') then :P21_CONTROL_CREDITO else ''N'' end;',
 '    v_pct_ret number := case when trim(nvl(:P21_PORCENTAJE_RETENCION, '''')) is null then 75',
 '                             else fn_clean_num(:P21_PORCENTAJE_RETENCION) end;',
 'begin',
@@ -33587,6 +33729,15 @@ unistr('    -- para calcular el IVA retenido en bol\00EDvares.'),
 '    if v_pct_ret is null or v_pct_ret < 0 or v_pct_ret > 100 then',
 unistr('        raise_application_error(-20023, ''El porcentaje de retenci\00F3n debe estar entre 0 y 100.'');'),
 '    end if;',
+'    if v_dias < 0 or v_dias > 365 then',
+'        raise_application_error(-20025, ''Los dias de credito deben estar entre 0 y 365.'');',
+'    end if;',
+'    if v_limite is not null and v_limite < 0 then',
+'        raise_application_error(-20025, ''El limite de credito no puede ser negativo.'');',
+'    end if;',
+'    if v_ctl in (''A'', ''B'') and v_limite is null then',
+'        raise_application_error(-20025, ''Escribe el limite de credito para avisar o bloquear.'');',
+'    end if;',
 '    if v_islr = ''S'' and v_concep is null then',
 '        raise_application_error(-20024, ''Elige el concepto de ISLR con que este cliente retiene.'');',
 '    end if;',
@@ -33594,10 +33745,10 @@ unistr('        raise_application_error(-20023, ''El porcentaje de retenci\00F3n
 '        insert into clientes (id_empresa, rif, razon_social, tipo_persona, cod_pais,',
 '                              email, telefono, direccion, estado,',
 '                              es_agente_retencion, porcentaje_retencion, es_spe, contribuyente_iva,',
-'                              retiene_islr, id_concepto_islr)',
+'                              retiene_islr, id_concepto_islr, dias_credito, limite_credito, control_credito)',
 '        values (v_emp, v_rif, :P21_RAZON_SOCIAL, v_tipo, v_pais,',
 '                :P21_EMAIL, :P21_TELEFONO, :P21_DIRECCION, nvl(:P21_ESTADO, ''ACTIVO''),',
-'                v_agente, v_pct_ret, v_spe, v_contrib, v_islr, v_concep);',
+'                v_agente, v_pct_ret, v_spe, v_contrib, v_islr, v_concep, v_dias, v_limite, v_ctl);',
 '    else',
 '        update clientes',
 '           set id_empresa    = v_emp,',
@@ -33614,7 +33765,10 @@ unistr('        raise_application_error(-20023, ''El porcentaje de retenci\00F3n
 '               es_spe               = v_spe,',
 '               contribuyente_iva    = v_contrib,',
 '               retiene_islr         = v_islr,',
-'               id_concepto_islr     = v_concep',
+'               id_concepto_islr     = v_concep,',
+'               dias_credito         = v_dias,',
+'               limite_credito       = v_limite,',
+'               control_credito      = v_ctl',
 '         where id_cliente = v_id;',
 '    end if;',
 'end;'))
@@ -49018,6 +49172,63 @@ wwv_flow_imp_page.create_page_process(
 'end;'))
 ,p_process_clob_language=>'PLSQL'
 );
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002666)
+,p_plug_name=>'Asientos'
+,p_static_id=>'asi-pestanas'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>5
+,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'include_show_all', 'N',
+  'rds_mode', 'STANDARD',
+  'remember_selection', 'NO')).to_clob
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002331)
+,p_plug_name=>unistr('Asientos del per\00EDodo')
+,p_static_id=>'asi-lista'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>20
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_emp  number := fn_clean_num(:F_EMPRESA_ACTIVA);',
+'    v_html clob;',
+'    v_hay  boolean := false;',
+'    v_d    date := nvl(to_date(:P51_DESDE, ''DD/MM/YYYY''), trunc(sysdate, ''MM''));',
+'    v_h    date := nvl(to_date(:P51_HASTA, ''DD/MM/YYYY''), last_day(trunc(sysdate)));',
+'begin',
+'    if nvl(v_emp, 0) = 0 then',
+'        return ''<p>Elige la empresa en la barra de arriba.</p>'';',
+'    end if;',
+'    v_html := ''<table class="spx-cc"><thead><tr><th>Fecha</th><th>Asiento</th><th>Concepto</th><th>Origen</th>''',
+'        || ''<th>Estado</th><th class="num">Debe</th><th class="num">Haber</th><th></th></tr></thead><tbody>'';',
+'    for r in (select id_asiento, fecha, anio, mes, numero, concepto, origen, estado, total_debe, total_haber',
+'                from ctb_asientos where id_empresa = v_emp and fecha between v_d and v_h',
+'               order by fecha desc, numero desc nulls first fetch first 200 rows only) loop',
+'        v_hay := true;',
+'        v_html := v_html || ''<tr><td>'' || to_char(r.fecha, ''DD/MM/YYYY'') || ''</td><td>''',
+'            || case when r.numero is null then ''-'' else lpad(r.mes, 2, ''0'') || ''/'' || to_char(r.anio) || ''-'' || lpad(r.numero, 4, ''0'') end',
+'            || ''</td><td>'' || sys.htf.escape_sc(r.concepto) || ''</td><td>'' || initcap(r.origen)',
+'            || ''</td><td><span class="spx-pill'' || case r.estado when ''CONFIRMADO'' then '' ok'' when ''REVERSADO'' then '' off''',
+'               else '' warn'' end || ''">'' || initcap(r.estado) || ''</span></td><td class="num">''',
+'            || to_char(r.total_debe, ''FM999G999G999G990D00'') || ''</td><td class="num">''',
+'            || to_char(r.total_haber, ''FM999G999G999G990D00'') || ''</td><td><a href="''',
+'            || apex_page.get_url(p_page => 51, p_items => ''P51_ID_ASIENTO'', p_values => to_char(r.id_asiento))',
+'            || ''"><span class="fa fa-folder-open-o"></span> Abrir</a></td></tr>'';',
+'    end loop;',
+'    if not v_hay then',
+'        v_html := v_html || ''<tr><td colspan="8">No hay asientos en el periodo.</td></tr>'';',
+'    end if;',
+'    return v_html || ''</tbody></table>'';',
+'end;'))
+,p_lazy_loading=>false
+,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
+,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
+);
 wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(43000000000002667)
 ,p_name=>'P51_TAB'
@@ -49107,63 +49318,6 @@ wwv_flow_imp_page.create_page_button(
 ,p_button_condition2=>'PLSQL'
 ,p_button_condition_type=>'EXPRESSION'
 ,p_grid_new_row=>'N'
-);
-wwv_flow_imp_page.create_page_plug(
- p_id=>wwv_flow_imp.id(43000000000002666)
-,p_plug_name=>'Asientos'
-,p_static_id=>'asi-pestanas'
-,p_plug_template=>4073835273271169698
-,p_plug_display_sequence=>5
-,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
-,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
-  'include_show_all', 'N',
-  'rds_mode', 'STANDARD',
-  'remember_selection', 'NO')).to_clob
-);
-wwv_flow_imp_page.create_page_plug(
- p_id=>wwv_flow_imp.id(43000000000002331)
-,p_plug_name=>unistr('Asientos del per\00EDodo')
-,p_static_id=>'asi-lista'
-,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
-,p_plug_template=>4073835273271169698
-,p_plug_display_sequence=>20
-,p_plug_item_display_point=>'ABOVE'
-,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
-'declare',
-'    v_emp  number := fn_clean_num(:F_EMPRESA_ACTIVA);',
-'    v_html clob;',
-'    v_hay  boolean := false;',
-'    v_d    date := nvl(to_date(:P51_DESDE, ''DD/MM/YYYY''), trunc(sysdate, ''MM''));',
-'    v_h    date := nvl(to_date(:P51_HASTA, ''DD/MM/YYYY''), last_day(trunc(sysdate)));',
-'begin',
-'    if nvl(v_emp, 0) = 0 then',
-'        return ''<p>Elige la empresa en la barra de arriba.</p>'';',
-'    end if;',
-'    v_html := ''<table class="spx-cc"><thead><tr><th>Fecha</th><th>Asiento</th><th>Concepto</th><th>Origen</th>''',
-'        || ''<th>Estado</th><th class="num">Debe</th><th class="num">Haber</th><th></th></tr></thead><tbody>'';',
-'    for r in (select id_asiento, fecha, anio, mes, numero, concepto, origen, estado, total_debe, total_haber',
-'                from ctb_asientos where id_empresa = v_emp and fecha between v_d and v_h',
-'               order by fecha desc, numero desc nulls first fetch first 200 rows only) loop',
-'        v_hay := true;',
-'        v_html := v_html || ''<tr><td>'' || to_char(r.fecha, ''DD/MM/YYYY'') || ''</td><td>''',
-'            || case when r.numero is null then ''-'' else lpad(r.mes, 2, ''0'') || ''/'' || to_char(r.anio) || ''-'' || lpad(r.numero, 4, ''0'') end',
-'            || ''</td><td>'' || sys.htf.escape_sc(r.concepto) || ''</td><td>'' || initcap(r.origen)',
-'            || ''</td><td><span class="spx-pill'' || case r.estado when ''CONFIRMADO'' then '' ok'' when ''REVERSADO'' then '' off''',
-'               else '' warn'' end || ''">'' || initcap(r.estado) || ''</span></td><td class="num">''',
-'            || to_char(r.total_debe, ''FM999G999G999G990D00'') || ''</td><td class="num">''',
-'            || to_char(r.total_haber, ''FM999G999G999G990D00'') || ''</td><td><a href="''',
-'            || apex_page.get_url(p_page => 51, p_items => ''P51_ID_ASIENTO'', p_values => to_char(r.id_asiento))',
-'            || ''"><span class="fa fa-folder-open-o"></span> Abrir</a></td></tr>'';',
-'    end loop;',
-'    if not v_hay then',
-'        v_html := v_html || ''<tr><td colspan="8">No hay asientos en el periodo.</td></tr>'';',
-'    end if;',
-'    return v_html || ''</tbody></table>'';',
-'end;'))
-,p_lazy_loading=>false
-,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
-,p_function_body_language=>'PLSQL'
-,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002338)
@@ -49579,6 +49733,35 @@ wwv_flow_imp_page.create_page(
 '.spx-ayuda { color: #475569; font-size: 0.85rem; margin: 4px 0 8px; }',
 '.spx-btn { padding: 4px 10px; border: 1px solid #0076ce; border-radius: 6px; background: #fff; color: #0076ce; cursor: pointer; }',
 '.spx-btn:hover { background: #0076ce; color: #fff; }'))
+,p_javascript_code_onload=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'apex.jQuery(function ($) {',
+'    // Pestanas (2026-12-04): Meses del ano y Pago al SENIAT. Abre «Pago al SENIAT» al registrar el pago',
+'    // (con exito o con error). Se vigila 12 s y se exigen 3 revisiones seguidas: el selector puede devolver',
+'    // la pestana a la primera si aun se estaba iniciando.',
+'    var spxN = 0, spxFirme = 0, spxPide = false;',
+'    // el envio del pago al SENIAT se anota en el navegador (&REQUEST. no llega a la pagina que se dibuja despues)',
+'    try { spxPide = window.sessionStorage.getItem(''spxCierreTab'') === ''SEN''; window.sessionStorage.removeItem(''spxCierreTab''); } catch (e) { }',
+'    var spxEnvia = apex.page.submit;',
+'    apex.page.submit = apex.submit = function (o) {',
+'        var q = (typeof o === ''string'') ? o : (o && o.request);',
+'        try { if (q === ''BTN_PAGAR_SENIAT'') { window.sessionStorage.setItem(''spxCierreTab'', ''SEN''); } } catch (e) { }',
+'        return spxEnvia.apply(this, arguments);',
+'    };',
+'    (function spxSel() {',
+'        var spxTab = spxPide ? ''43000000000002402'' : null;',
+'        if (spxTab) {',
+'            var r = document.getElementById(''R'' + spxTab);',
+'            if (r && r.className.indexOf(''apex-rds-element-selected'') >= 0) {',
+'                if (++spxFirme >= 3) { return; }',
+'            } else {',
+'                spxFirme = 0;',
+'                var a = document.querySelector(''#R'' + spxTab + ''_tab a'');',
+'                if (a) { a.click(); }',
+'            }',
+'        }',
+'        if (spxN++ < 60) { window.setTimeout(spxSel, 200); }',
+'    })();',
+'});'))
 ,p_step_template=>4073832297226169690
 ,p_page_template_options=>'#DEFAULT#'
 ,p_protection_level=>'C'
@@ -49652,6 +49835,18 @@ wwv_flow_imp_page.create_page_item(
   'value_protected', 'N')).to_clob
 );
 wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002674)
+,p_plug_name=>'Cierre'
+,p_static_id=>'cierre-pestanas'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>15
+,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'include_show_all', 'N',
+  'rds_mode', 'STANDARD',
+  'remember_selection', 'NO')).to_clob
+);
+wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002364)
 ,p_plug_name=>'Meses'
 ,p_static_id=>'cierre-meses'
@@ -49722,6 +49917,7 @@ wwv_flow_imp_page.create_page_plug(
 ,p_lazy_loading=>false
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_process(
  p_id=>wwv_flow_imp.id(43000000000002368)
@@ -49869,6 +50065,7 @@ wwv_flow_imp_page.create_page_plug(
 ,p_lazy_loading=>false
 ,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
 ,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(43000000000002403)
@@ -51074,6 +51271,87 @@ wwv_flow_imp_page.create_page_process(
 'end;'))
 ,p_process_clob_language=>'PLSQL'
 );
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002591)
+,p_plug_name=>'Retenciones'
+,p_static_id=>'pestanas-57'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>5
+,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'include_show_all', 'N',
+  'rds_mode', 'STANDARD',
+  'remember_selection', 'NO')).to_clob
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(4300000000002547)
+,p_plug_name=>unistr('Comprobantes de retenci\00F3n')
+,p_static_id=>'retenciones-lista'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>20
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_emp  number := fn_clean_num(:F_EMPRESA_ACTIVA);',
+'    v_desde date := nvl(to_date(:P57_DESDE, ''DD/MM/YYYY''), trunc(sysdate, ''MM''));',
+'    v_hasta date := nvl(to_date(:P57_HASTA, ''DD/MM/YYYY''), last_day(trunc(sysdate)));',
+'    v_tipo  varchar2(10) := nvl(:P57_TIPO, ''TODAS'');',
+'    v_html  clob;',
+'    v_n     number := 0;',
+'    function n(x number) return varchar2 is',
+'    begin',
+'        return to_char(nvl(x, 0), ''FM999G999G999G990D00'');',
+'    end;',
+'begin',
+'    if nvl(v_emp, 0) = 0 then',
+'        return ''<p>Elige la empresa en la barra de arriba.</p>'';',
+'    end if;',
+'    v_html := ''<table class="spx-cc"><thead><tr><th>Tipo</th><th>Comprobante</th><th>Fecha</th>''',
+'        || ''<th>Proveedor</th><th>RIF</th><th>Compra</th><th class="num">Base (Bs)</th>''',
+'        || ''<th class="num">Retenido (Bs)</th><th>Estado</th><th></th></tr></thead><tbody>'';',
+'    for r in (select r.id_retencion, r.tipo, r.numero_comprobante, r.fecha_emision, r.base_imponible_bs,',
+'                     r.retenido_bs, r.estado, r.id_compra, p.razon_social, p.rif, co.folio_factura',
+'                from retenciones r',
+'                join proveedores p on p.id_proveedor = r.id_proveedor',
+'                left join compras co on co.id_compra = r.id_compra',
+'               where r.id_empresa = v_emp',
+'                 and r.fecha_emision >= v_desde and r.fecha_emision < v_hasta + 1',
+'                 and (v_tipo = ''TODAS'' or r.tipo = v_tipo)',
+'               order by r.tipo, r.numero_comprobante) loop',
+'        v_n := v_n + 1;',
+'        v_html := v_html || ''<tr><td><span class="spx-pill">'' || r.tipo || ''</span></td><td>'' || r.numero_comprobante',
+'            || ''</td><td>'' || to_char(r.fecha_emision, ''DD/MM/YYYY'') || ''</td><td>'' || sys.htf.escape_sc(r.razon_social)',
+'            || ''</td><td>'' || sys.htf.escape_sc(fn_formato_rif(r.rif)) || ''</td><td>''',
+'            || case when r.id_compra is not null then ''<a href="'' || apex_page.get_url(p_page => 28,',
+'                   p_items => ''P28_ID_COMPRA,P28_VOLVER'', p_values => r.id_compra || '',57'') || ''">''',
+'                   || sys.htf.escape_sc(r.folio_factura) || ''</a>'' end',
+'            || ''</td><td class="num">'' || n(r.base_imponible_bs) || ''</td><td class="num">'' || n(r.retenido_bs)',
+'            || ''</td><td><span class="spx-pill'' || case when r.estado = ''EMITIDO'' then '' ok'' else '' off'' end || ''">''',
+'            || initcap(r.estado) || ''</span></td><td>''',
+'            || case when r.id_compra is not null then ''<a href="'' || apex_page.get_url(p_page => 31,',
+'                   p_items => ''P31_ID_COMPRA,P31_TIPO,P31_VOLVER'', p_values => r.id_compra || '','' || r.tipo || '',57'')',
+'                   || ''"><span class="fa fa-print"></span> Comprobante</a>'' end || ''</td></tr>'';',
+'    end loop;',
+'    if v_n = 0 then',
+'        v_html := v_html || ''<tr><td colspan="10">No hay comprobantes de retenci&oacute;n en el per&iacute;odo.</td></tr>'';',
+'    end if;',
+'    v_html := v_html || ''</tbody></table><div class="spx-res">'';',
+'    for t in (select r.tipo, count(*) c, sum(r.retenido_bs) ret from retenciones r',
+'               where r.id_empresa = v_emp and r.estado = ''EMITIDO''',
+'                 and r.fecha_emision >= v_desde and r.fecha_emision < v_hasta + 1',
+'                 and (v_tipo = ''TODAS'' or r.tipo = v_tipo)',
+'               group by r.tipo order by r.tipo) loop',
+'        v_html := v_html || ''<div><small>Retenido '' || t.tipo || '' ('' || t.c || '' emitidos)</small><b>'' || n(t.ret) || '' Bs</b></div>'';',
+'    end loop;',
+'    return v_html || ''</div><p class="spx-ayuda">El archivo TXT de las retenciones de IVA para el SENIAT ''',
+'        || ''se descarga en Impuestos &rsaquo; Libro de compras y ventas.</p>'';',
+'end;'))
+,p_lazy_loading=>false
+,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
+,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
+);
 wwv_flow_imp_page.create_page_item(
  p_id=>wwv_flow_imp.id(4300000000002543)
 ,p_name=>'P57_DESDE'
@@ -51153,83 +51431,6 @@ wwv_flow_imp_page.create_page_button(
 ,p_button_image_alt=>'Ver'
 ,p_icon_css_classes=>'fa-search'
 ,p_grid_new_row=>'N'
-);
-wwv_flow_imp_page.create_page_plug(
- p_id=>wwv_flow_imp.id(43000000000002591)
-,p_plug_name=>'Retenciones'
-,p_static_id=>'pestanas-57'
-,p_plug_template=>4073835273271169698
-,p_plug_display_sequence=>5
-,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
-);
-wwv_flow_imp_page.create_page_plug(
- p_id=>wwv_flow_imp.id(4300000000002547)
-,p_plug_name=>unistr('Comprobantes de retenci\00F3n')
-,p_static_id=>'retenciones-lista'
-,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
-,p_plug_template=>4073835273271169698
-,p_plug_display_sequence=>20
-,p_plug_item_display_point=>'ABOVE'
-,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
-'declare',
-'    v_emp  number := fn_clean_num(:F_EMPRESA_ACTIVA);',
-'    v_desde date := nvl(to_date(:P57_DESDE, ''DD/MM/YYYY''), trunc(sysdate, ''MM''));',
-'    v_hasta date := nvl(to_date(:P57_HASTA, ''DD/MM/YYYY''), last_day(trunc(sysdate)));',
-'    v_tipo  varchar2(10) := nvl(:P57_TIPO, ''TODAS'');',
-'    v_html  clob;',
-'    v_n     number := 0;',
-'    function n(x number) return varchar2 is',
-'    begin',
-'        return to_char(nvl(x, 0), ''FM999G999G999G990D00'');',
-'    end;',
-'begin',
-'    if nvl(v_emp, 0) = 0 then',
-'        return ''<p>Elige la empresa en la barra de arriba.</p>'';',
-'    end if;',
-'    v_html := ''<table class="spx-cc"><thead><tr><th>Tipo</th><th>Comprobante</th><th>Fecha</th>''',
-'        || ''<th>Proveedor</th><th>RIF</th><th>Compra</th><th class="num">Base (Bs)</th>''',
-'        || ''<th class="num">Retenido (Bs)</th><th>Estado</th><th></th></tr></thead><tbody>'';',
-'    for r in (select r.id_retencion, r.tipo, r.numero_comprobante, r.fecha_emision, r.base_imponible_bs,',
-'                     r.retenido_bs, r.estado, r.id_compra, p.razon_social, p.rif, co.folio_factura',
-'                from retenciones r',
-'                join proveedores p on p.id_proveedor = r.id_proveedor',
-'                left join compras co on co.id_compra = r.id_compra',
-'               where r.id_empresa = v_emp',
-'                 and r.fecha_emision >= v_desde and r.fecha_emision < v_hasta + 1',
-'                 and (v_tipo = ''TODAS'' or r.tipo = v_tipo)',
-'               order by r.tipo, r.numero_comprobante) loop',
-'        v_n := v_n + 1;',
-'        v_html := v_html || ''<tr><td><span class="spx-pill">'' || r.tipo || ''</span></td><td>'' || r.numero_comprobante',
-'            || ''</td><td>'' || to_char(r.fecha_emision, ''DD/MM/YYYY'') || ''</td><td>'' || sys.htf.escape_sc(r.razon_social)',
-'            || ''</td><td>'' || sys.htf.escape_sc(fn_formato_rif(r.rif)) || ''</td><td>''',
-'            || case when r.id_compra is not null then ''<a href="'' || apex_page.get_url(p_page => 28,',
-'                   p_items => ''P28_ID_COMPRA,P28_VOLVER'', p_values => r.id_compra || '',57'') || ''">''',
-'                   || sys.htf.escape_sc(r.folio_factura) || ''</a>'' end',
-'            || ''</td><td class="num">'' || n(r.base_imponible_bs) || ''</td><td class="num">'' || n(r.retenido_bs)',
-'            || ''</td><td><span class="spx-pill'' || case when r.estado = ''EMITIDO'' then '' ok'' else '' off'' end || ''">''',
-'            || initcap(r.estado) || ''</span></td><td>''',
-'            || case when r.id_compra is not null then ''<a href="'' || apex_page.get_url(p_page => 31,',
-'                   p_items => ''P31_ID_COMPRA,P31_TIPO,P31_VOLVER'', p_values => r.id_compra || '','' || r.tipo || '',57'')',
-'                   || ''"><span class="fa fa-print"></span> Comprobante</a>'' end || ''</td></tr>'';',
-'    end loop;',
-'    if v_n = 0 then',
-'        v_html := v_html || ''<tr><td colspan="10">No hay comprobantes de retenci&oacute;n en el per&iacute;odo.</td></tr>'';',
-'    end if;',
-'    v_html := v_html || ''</tbody></table><div class="spx-res">'';',
-'    for t in (select r.tipo, count(*) c, sum(r.retenido_bs) ret from retenciones r',
-'               where r.id_empresa = v_emp and r.estado = ''EMITIDO''',
-'                 and r.fecha_emision >= v_desde and r.fecha_emision < v_hasta + 1',
-'                 and (v_tipo = ''TODAS'' or r.tipo = v_tipo)',
-'               group by r.tipo order by r.tipo) loop',
-'        v_html := v_html || ''<div><small>Retenido '' || t.tipo || '' ('' || t.c || '' emitidos)</small><b>'' || n(t.ret) || '' Bs</b></div>'';',
-'    end loop;',
-'    return v_html || ''</div><p class="spx-ayuda">El archivo TXT de las retenciones de IVA para el SENIAT ''',
-'        || ''se descarga en Impuestos &rsaquo; Libro de compras y ventas.</p>'';',
-'end;'))
-,p_lazy_loading=>false
-,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
-,p_function_body_language=>'PLSQL'
-,p_include_in_reg_disp_sel_yn=>'Y'
 );
 wwv_flow_imp_page.create_page_plug(
  p_id=>wwv_flow_imp.id(43000000000002566)
@@ -52591,6 +52792,269 @@ wwv_flow_imp_page.create_page_process(
 ,p_process_when=>'ANULAR'
 ,p_process_when_type=>'REQUEST_EQUALS_CONDITION'
 );
+end;
+/
+prompt --application/pages/page_00061
+begin
+wwv_flow_imp_page.create_page(
+ p_id=>61
+,p_name=>'Saldos y antiguedad'
+,p_alias=>'SALDOS'
+,p_step_title=>unistr('Saldos y antig\00FCedad')
+,p_warn_on_unsaved_changes=>'N'
+,p_autocomplete_on_off=>'OFF'
+,p_javascript_code=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'// V7: el nombre de un cliente o proveedor de la antiguedad abre su estado de cuenta.',
+'function spxEstado(tipo, id) {',
+'    apex.item(''P61_CLIENTE'').setValue(tipo === ''C'' ? String(id) : '''');',
+'    apex.item(''P61_PROVEEDOR'').setValue(tipo === ''P'' ? String(id) : '''');',
+'    apex.submit(''VER'');',
+'}',
+'window.spxEstado = spxEstado;'))
+,p_javascript_code_onload=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'apex.jQuery(function ($) {',
+'    // un cliente y un proveedor a la vez no: elegir uno limpia el otro',
+'    $(''#P61_CLIENTE'').on(''change'', function () { if ($(this).val()) { apex.item(''P61_PROVEEDOR'').setValue(''''); } });',
+'    $(''#P61_PROVEEDOR'').on(''change'', function () { if ($(this).val()) { apex.item(''P61_CLIENTE'').setValue(''''); } });',
+'    // Pestanas: al enviar (Ver o un nombre de la antiguedad) se anota cual abrir; con un tercero elegido es el',
+'    // estado de cuenta, si no la que estaba abierta. Se lee al cargar y se vigila 12 s (3 revisiones seguidas).',
+'    var spxTab = null, spxN = 0, spxFirme = 0;',
+'    try { spxTab = window.sessionStorage.getItem(''spxSaldosTab''); window.sessionStorage.removeItem(''spxSaldosTab''); } catch (e) { }',
+'    var spxEnvia = apex.page.submit;',
+'    apex.page.submit = apex.submit = function (o) {',
+'        var q = (typeof o === ''string'') ? o : (o && o.request);',
+'        if (q === ''VER'') {',
+'            var sel = document.querySelector(''.apex-rds-element-selected'');',
+'            var id = (apex.item(''P61_CLIENTE'').getValue() || apex.item(''P61_PROVEEDOR'').getValue()) ? ''R43000000000002683'' : (sel ? sel.id : '''');',
+'            try { window.sessionStorage.setItem(''spxSaldosTab'', id); } catch (e) { }',
+'        }',
+'        return spxEnvia.apply(this, arguments);',
+'    };',
+'    (function spxSel() {',
+'        if (spxTab) {',
+'            var r = document.getElementById(spxTab);',
+'            if (r && r.className.indexOf(''apex-rds-element-selected'') >= 0) {',
+'                if (++spxFirme >= 3) { return; }',
+'            } else {',
+'                spxFirme = 0;',
+'                var a = document.querySelector(''#'' + spxTab + ''_tab a'');',
+'                if (a) { a.click(); }',
+'            }',
+'        }',
+'        if (spxN++ < 60) { window.setTimeout(spxSel, 200); }',
+'    })();',
+'});'))
+,p_inline_css=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'.t-Region-header { background: linear-gradient(135deg, #0076ce 0%, #005291 100%) !important;',
+'  border: none !important; padding: 0 14px !important; --ut-region-header-padding-y: 0.625rem !important; }',
+'.t-Region-header .t-Region-title, .t-Region-header .t-Region-title * { color: #ffffff !important;',
+'  font-weight: 600 !important; font-size: 0.95rem !important; }',
+'.spx-cc { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 10px; }',
+'.spx-cc th { text-align: left; padding: 7px 8px; border-bottom: 2px solid #d6e2ea; color: #0b4f7c; }',
+'.spx-cc td { padding: 5px 8px; border-bottom: 1px solid #eef2f5; vertical-align: middle; }',
+'.spx-cc .num, .spx-cc th.num { text-align: right; white-space: nowrap; }',
+'.spx-cc tr.spx-grp td { background: #f3f7fa; font-weight: 600; }',
+'.spx-cc tr.spx-tot td { border-top: 2px solid #94a3b8; font-weight: 600; }',
+'.spx-cc tr.spx-clic { cursor: pointer; } .spx-cc tr.spx-clic:hover td { background: #eaf3fb; }',
+'.spx-cc input { width: 100%; padding: 3px 6px; border: 1px solid #c9d6df; border-radius: 6px; font-size: 0.85rem; }',
+'.spx-cc input.num { text-align: right; }',
+'.spx-cc input:disabled { background: #f8fafc; color: #334155; border-color: #e2e8f0; }',
+'.spx-pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; background: #dbeafe; color: #1d4ed8; }',
+'.spx-pill.ok { background: #dcfce7; color: #15803d; } .spx-pill.off { background: #f1f5f9; color: #64748b; }',
+'.spx-pill.warn { background: #fef3c7; color: #92400e; }',
+'.spx-res { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 8px 0; }',
+'.spx-res div { border: 1px solid #e3e8ef; border-radius: 10px; padding: 8px 12px; background: #fff; }',
+'.spx-res small { display: block; font-size: 0.68rem; text-transform: uppercase; color: #64748b; letter-spacing: .05em; }',
+'.spx-res b { font-size: 1.1rem; } .spx-res .ok { color: #15803d; } .spx-res .mal { color: #b91c1c; }',
+'.spx-filtro { width: 100%; max-width: 420px; padding: 6px 10px; margin-bottom: 8px; border: 1px solid #c9d6df; border-radius: 8px; }',
+'.spx-ayuda { color: #475569; font-size: 0.85rem; margin: 4px 0 8px; }',
+'.spx-btn { padding: 4px 10px; border: 1px solid #0076ce; border-radius: 6px; background: #fff; color: #0076ce; cursor: pointer; }',
+'.spx-btn:hover { background: #0076ce; color: #fff; }',
+'@media print { .t-Header, .t-Body-nav, .t-Body-title, .apex-rds, #saldos-filtros, .t-Button, .t-Footer { display: none !important; } }'))
+,p_step_template=>4073832297226169690
+,p_page_template_options=>'#DEFAULT#'
+,p_protection_level=>'C'
+,p_page_component_map=>'16'
+);
+wwv_flow_imp_page.create_page_process(
+ p_id=>wwv_flow_imp.id(43000000000002684)
+,p_process_sequence=>1
+,p_process_point=>'BEFORE_HEADER'
+,p_process_type=>'NATIVE_PLSQL'
+,p_process_name=>'Valida rol: Saldos y antiguedad'
+,p_static_id=>'valida-rol-saldos'
+,p_process_sql_clob=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'begin',
+'    if not fn_tiene_rol(''ADMIN,GERENCIA,FACTURACION,CONTABILIDAD,CONSULTA,PRUEBA'') then',
+'        raise_application_error(-20003, ''No tiene permisos para esta pagina.'');',
+'    end if;',
+'end;'))
+,p_process_clob_language=>'PLSQL'
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002675)
+,p_plug_name=>'Filtros'
+,p_static_id=>'saldos-filtros'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>1
+,p_plug_item_display_point=>'ABOVE'
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002676)
+,p_name=>'P61_CORTE'
+,p_item_sequence=>10
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002675)
+,p_prompt=>'Al'
+,p_display_as=>'NATIVE_DATE_PICKER_APEX'
+,p_item_default_type=>'SQL_QUERY'
+,p_item_default=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'select trunc(sysdate) from dual'))
+,p_format_mask=>'DD/MM/YYYY'
+,p_cSize=>20
+,p_cHeight=>1
+,p_colspan=>2
+,p_begin_on_new_line=>'Y'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'display_as', 'POPUP',
+  'max_date', 'NONE',
+  'min_date', 'NONE',
+  'multiple_months', 'N',
+  'show_time', 'N',
+  'use_defaults', 'Y')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002677)
+,p_name=>'P61_CLIENTE'
+,p_item_sequence=>20
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002675)
+,p_prompt=>'Cliente'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_lov=>'select razon_social as d, id_cliente as r from clientes where id_empresa in (select fn_clean_num(:F_EMPRESA_ACTIVA) from dual) order by 1'
+,p_lov_display_null=>'YES'
+,p_lov_null_text=>'Todos'
+,p_cHeight=>1
+,p_colspan=>4
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_item(
+ p_id=>wwv_flow_imp.id(43000000000002678)
+,p_name=>'P61_PROVEEDOR'
+,p_item_sequence=>30
+,p_item_plug_id=>wwv_flow_imp.id(43000000000002675)
+,p_prompt=>'Proveedor'
+,p_display_as=>'NATIVE_SELECT_LIST'
+,p_lov=>'select razon_social as d, id_proveedor as r from proveedores where id_empresa in (select fn_clean_num(:F_EMPRESA_ACTIVA) from dual) order by 1'
+,p_lov_display_null=>'YES'
+,p_lov_null_text=>'Todos'
+,p_cHeight=>1
+,p_colspan=>4
+,p_begin_on_new_line=>'N'
+,p_field_template=>1610598304472262251
+,p_item_template_options=>'#DEFAULT#'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'page_action_on_selection', 'NONE')).to_clob
+);
+wwv_flow_imp_page.create_page_button(
+ p_id=>wwv_flow_imp.id(43000000000002679)
+,p_button_sequence=>40
+,p_button_plug_id=>wwv_flow_imp.id(43000000000002675)
+,p_button_name=>'VER'
+,p_static_id=>'btn-ver-saldos'
+,p_button_action=>'SUBMIT'
+,p_button_template_options=>'#DEFAULT#:t-Button--iconLeft'
+,p_button_template_id=>2084305881903810008
+,p_button_is_hot=>'Y'
+,p_button_image_alt=>'Ver'
+,p_icon_css_classes=>'fa-search'
+,p_grid_new_row=>'N'
+);
+
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002680)
+,p_plug_name=>'Saldos'
+,p_static_id=>'saldos-pestanas'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>5
+,p_plug_source_type=>'NATIVE_DISPLAY_SELECTOR'
+,p_attributes=>wwv_flow_t_plugin_attributes(wwv_flow_t_varchar2(
+  'include_show_all', 'N',
+  'rds_mode', 'STANDARD',
+  'remember_selection', 'NO')).to_clob
+);
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002681)
+,p_plug_name=>unistr('Por cobrar (clientes)')
+,p_static_id=>'saldos-clientes'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>10
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'begin',
+'    return pkg_reportes_saldos.fn_antiguedad(fn_clean_num(:F_EMPRESA_ACTIVA), ''C'', to_date(:P61_CORTE, ''DD/MM/YYYY''));',
+'end;'))
+,p_lazy_loading=>false
+,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
+,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
+);
+
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002682)
+,p_plug_name=>unistr('Por pagar (proveedores)')
+,p_static_id=>'saldos-proveedores'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>20
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'begin',
+'    return pkg_reportes_saldos.fn_antiguedad(fn_clean_num(:F_EMPRESA_ACTIVA), ''P'', to_date(:P61_CORTE, ''DD/MM/YYYY''));',
+'end;'))
+,p_lazy_loading=>false
+,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
+,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
+);
+
+wwv_flow_imp_page.create_page_plug(
+ p_id=>wwv_flow_imp.id(43000000000002683)
+,p_plug_name=>'Estado de cuenta'
+,p_static_id=>'saldos-estado'
+,p_region_template_options=>'#DEFAULT#:t-Region--scrollBody'
+,p_plug_template=>4073835273271169698
+,p_plug_display_sequence=>30
+,p_plug_item_display_point=>'ABOVE'
+,p_plug_source=>wwv_flow_string.join(wwv_flow_t_varchar2(
+'declare',
+'    v_emp number := fn_clean_num(:F_EMPRESA_ACTIVA);',
+'    v_c   number := nullif(fn_clean_num(:P61_CLIENTE), 0);',
+'    v_p   number := nullif(fn_clean_num(:P61_PROVEEDOR), 0);',
+'    v_h   clob;',
+'begin',
+'    if v_c is not null then',
+'        v_h := pkg_reportes_saldos.fn_estado_cuenta(v_emp, ''C'', v_c, to_date(:P61_CORTE, ''DD/MM/YYYY''));',
+'    elsif v_p is not null then',
+'        v_h := pkg_reportes_saldos.fn_estado_cuenta(v_emp, ''P'', v_p, to_date(:P61_CORTE, ''DD/MM/YYYY''));',
+'    end if;',
+'    if v_h is null then',
+'        return ''<p class="spx-ayuda">Elige un cliente o un proveedor arriba y pulsa Ver, o pulsa un nombre en la antig&uuml;edad.</p>'';',
+'    end if;',
+'    return v_h || ''<p><button type="button" class="t-Button t-Button--hot" onclick="window.print()">Imprimir</button></p>'';',
+'end;'))
+,p_lazy_loading=>false
+,p_plug_source_type=>'NATIVE_DYNAMIC_CONTENT'
+,p_function_body_language=>'PLSQL'
+,p_include_in_reg_disp_sel_yn=>'Y'
+);
+
 end;
 /
 prompt --application/end_environment

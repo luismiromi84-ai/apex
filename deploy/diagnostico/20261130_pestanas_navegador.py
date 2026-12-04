@@ -152,12 +152,8 @@ try:
     d = pestanas(nav)
     ok("P7 Asientos: pestanas «Asientos del periodo» y «Asiento», y abre en la lista",
        d["tabs"] == ["Asientos del período", "Asiento"] and d["act"] == "Asientos del período", d)
-    if os.environ.get("DEPURA"):
-        print("ANTES", nav.js('JSON.stringify({btn: !!document.getElementById("B43000000000002336"), fecha: apex.item("P51_FECHA").getValue()})'))
-    print("CLIC", nav.js('document.getElementById("B43000000000002336").click()'))
+    nav.js('document.getElementById("B43000000000002336").click()')
     time.sleep(3)
-    if os.environ.get("DEPURA"):
-        print("DESPUES", nav.js('JSON.stringify({fecha: apex.item("P51_FECHA").getValue(), t0: Math.round(performance.timeOrigin)%100000, ahora: Date.now()%100000})'))
     nav.esperar('document.readyState === "complete" && !!window.apex', 60)
     act = ""
     for _ in range(40):
@@ -165,9 +161,50 @@ try:
         if act == "Asiento":
             break
         time.sleep(0.5)
-    if os.environ.get("DEPURA"):
-        print("DEPURA", nav.js('JSON.stringify({tab: apex.item("P51_TAB").getValue(), id: apex.item("P51_ID_ASIENTO").getValue(), est: apex.item("P51_ESTADO").getValue(), act: (document.querySelector(".apex-rds li.apex-rds-selected a")||{}).innerText, url: location.href.slice(-60)})'))
     ok("P7 «Nuevo asiento» abre la pestana del asiento", act == "Asiento", act)
+    # los filtros de la lista viven DENTRO de su region: en la pestana del asiento no se ven (2026-12-04: quedaron
+    # sueltos en la pagina porque sus items se definieron antes que la region que los contiene)
+    f = json.loads(nav.js('JSON.stringify({visible: !!(document.getElementById("P51_DESDE_CONTAINER") || {}).offsetParent,'
+                          ' dentro: !!document.querySelector("#R43000000000002331 #P51_DESDE_CONTAINER")})'))
+    ok("P7 los filtros de la lista estan dentro de su pestana y no se ven en la del asiento",
+       f["dentro"] and not f["visible"], f)
+    # P8 Cierre mensual (52): Meses y Pago al SENIAT; el filtro del ano queda sobre las pestanas (2026-12-04)
+    ir(nav, ses, 52)
+    d = pestanas(nav)
+    ok("P8 Cierre mensual: pestanas «Meses» y «Pago al SENIAT», y abre en Meses",
+       d["tabs"] == ["Meses", "Pago al SENIAT"] and d["act"] == "Meses", d)
+    # se envia el pago SIN monto: el paquete lo rechaza (no se guarda nada) y la pagina vuelve con su pestana abierta
+    cur.execute("select count(*) from ctb_asientos")
+    n_asi = cur.fetchone()[0]
+    # el usuario ve la pestana del pago antes de pulsar el boton
+    nav.js('[...document.querySelectorAll(".apex-rds a")].find(function(a){return /SENIAT/.test(a.innerText);}).click()')
+    time.sleep(1)
+    nav.js('document.getElementById("B43000000000002408").click()')
+    time.sleep(2)
+    nav.js('(function(){var b=document.querySelector(".js-confirmBtn"); if(b){b.click();}})()')
+    time.sleep(3)
+    nav.esperar('document.readyState === "complete" && !!window.apex', 60)
+    act = ""
+    for _ in range(40):
+        act = pestanas(nav)["act"]
+        if act == "Pago al SENIAT":
+            break
+        time.sleep(0.5)
+    cur.execute("select count(*) from ctb_asientos")
+    ok("P8 al registrar el pago al SENIAT queda abierta su pestana y, sin monto, no se guarda nada",
+       act == "Pago al SENIAT" and cur.fetchone()[0] == n_asi, (act, n_asi))
+    # P9 Retenciones (57): «Ver» deja la pestana de los comprobantes y los filtros estan dentro de su region
+    ir(nav, ses, 57)
+    d = pestanas(nav)
+    ok("P9 Retenciones: abre en «Comprobantes de retencion»", d["act"] == "Comprobantes de retención", d)
+    nav.js('document.getElementById("btn-ver-retenciones").click()')
+    time.sleep(3)
+    nav.esperar('document.readyState === "complete" && !!window.apex', 60)
+    time.sleep(2)
+    d = pestanas(nav)
+    f = json.loads(nav.js('JSON.stringify({dentro: !!document.querySelector("#R4300000000002547 #P57_TIPO_CONTAINER")})'))
+    ok("P9 «Ver» conserva la pestana y el filtro Tipo esta dentro de ella",
+       d["act"] == "Comprobantes de retención" and f["dentro"], (d, f))
 finally:
     if nav:
         nav.cerrar()
